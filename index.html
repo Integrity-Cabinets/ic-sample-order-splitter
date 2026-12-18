@@ -307,48 +307,6 @@
     border-color: var(--ink);
   }
 
-  .line-table {
-    width: 100%;
-    min-width: 1590px;
-    border-collapse: collapse;
-    font-size: 13px;
-    table-layout: fixed;
-  }
-  .line-table th {
-    background: var(--ink); color: var(--paper);
-    font-family: 'Helvetica Neue', sans-serif;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    padding: 8px 6px;
-    text-align: left;
-    font-weight: 600;
-  }
-  .line-table td {
-    border: 1px solid var(--line-soft);
-    padding: 4px;
-    vertical-align: top;
-  }
-  .line-table tr.flagged td:first-child {
-    border-left: 4px solid var(--warn);
-  }
-  .line-table tr.filtered { background: #f4f2ec; color: var(--muted); }
-  .line-table tr.filtered td { font-style: italic; }
-  /* Lines selected for re-examination get a soft blue tint */
-  .line-table tr.selected-for-review { background: #eaf1fa; }
-  .line-table tr.selected-for-review.flagged { background: #f5e8d8; }
-  /* Lines that have been re-examined get a small badge */
-  .line-table .re-examined-badge {
-    display: inline-block;
-    font-size: 10px;
-    padding: 1px 5px;
-    background: #3a6b9a;
-    color: white;
-    border-radius: 3px;
-    margin-left: 4px;
-    font-weight: 600;
-    cursor: help;
-  }
   /* Order tabs — shown only when multiple logical orders detected in one upload */
   .order-tabs-container {
     margin: -8px 0 18px;
@@ -434,158 +392,6 @@
     width: 90%;
     box-shadow: 0 8px 32px rgba(0,0,0,0.3);
   }
-  .line-table input, .line-table select, .line-table textarea {
-    width: 100%;
-    border: none;
-    padding: 4px 6px;
-    background: transparent;
-    font-family: inherit;
-    font-size: 13px;
-  }
-  .line-table textarea {
-    line-height: 1.35;
-    word-break: break-word;
-    box-sizing: border-box;
-  }
-  .line-table input:focus, .line-table select:focus, .line-table textarea:focus {
-    outline: 2px solid var(--accent);
-    background: #fff;
-  }
-  .line-table td.qty input { text-align: center; max-width: 50px; }
-  .line-table .flag-badge {
-    background: var(--warn); color: #fff;
-    font-family: 'Helvetica Neue', sans-serif;
-    font-size: 9px; font-weight: 700;
-    letter-spacing: 0.1em;
-    padding: 1px 5px;
-    text-transform: uppercase;
-    cursor: help;
-  }
-  .line-table .flag-reason {
-    font-size: 10px;
-    color: var(--warn);
-    line-height: 1.3;
-    margin-top: 4px;
-    font-family: 'Helvetica Neue', sans-serif;
-    word-break: break-word;
-  }
-  /* Full-width CHK reason row — sits directly beneath a flagged line so the
-     explanation is readable at normal size instead of crammed into the
-     narrow line-number column. */
-  .line-table tr.flag-row td {
-    background: #fdf4e3;
-    border-top: none;
-    border-left: 3px solid var(--warn);
-    padding: 7px 12px 8px 12px;
-    font-family: 'Helvetica Neue', sans-serif;
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: #7a4a00;
-  }
-  .line-table tr.flag-row td .flag-row-label {
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    font-size: 10px;
-    color: var(--warn);
-    margin-right: 8px;
-  }
-  .line-table tr.flag-row td .flag-row-src {
-    display: inline-block;
-    margin-left: 12px;
-    color: var(--muted);
-    font-size: 11px;
-  }
-  .line-table .source-hint {
-    font-size: 10px;
-    color: var(--muted);
-    line-height: 1.3;
-    margin-top: 4px;
-    font-family: 'Helvetica Neue', sans-serif;
-    cursor: default;
-  }
-  .line-table td.controls {
-    text-align: center;
-    white-space: nowrap;
-  }
-  .line-table td.controls button {
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    font-size: 14px;
-    padding: 2px 6px;
-    color: var(--muted);
-  }
-  .line-table td.controls button:hover { color: var(--warn); }
-  .line-table td.controls button.approve-btn {
-    color: #b8b8b3;
-    font-weight: 700;
-    border: 1.5px solid #d8d8d2;
-    border-radius: 50%;
-    width: 22px; height: 22px;
-    padding: 0;
-    line-height: 18px;
-    margin-right: 2px;
-  }
-  .line-table td.controls button.approve-btn:hover {
-    color: var(--ok);
-    border-color: var(--ok);
-  }
-  .line-table td.controls button.approve-btn.approved {
-    color: #fff;
-    background: var(--ok);
-    border-color: var(--ok);
-  }
-  .line-table tr.approved {
-    background: #f3f9f4;
-  }
-  /* Inline approve button — lives in the left # column next to the CHK badge
-     so the operator can approve without scrolling right. */
-  .line-table button.inline-approve-btn {
-    margin-top: 4px;
-    font-size: 10px;
-    font-weight: 700;
-    color: #fff;
-    background: var(--ok);
-    border: none;
-    border-radius: 3px;
-    padding: 2px 8px;
-    cursor: pointer;
-    white-space: nowrap;
-    width: auto;
-  }
-  .line-table button.inline-approve-btn:hover {
-    filter: brightness(1.1);
-  }
-  .line-table tr.approved.flagged {
-    background: #f3f9f4;  /* approval wins over flag styling */
-  }
-  /* Highlight specific problem fields on flagged rows so the operator
-     can see at a glance which dropdown(s) need attention. The wider row
-     color is subtle; the cell-level highlight is loud. */
-  .line-table td.flag-cell {
-    background: #fff4cc;
-    box-shadow: inset 0 0 0 2px var(--warn);
-  }
-  .line-table tr.approved td.flag-cell {
-    background: #f3f9f4;
-    box-shadow: none;
-  }
-
-  .table-toolbar {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 10px;
-    font-family: 'Helvetica Neue', sans-serif;
-    font-size: 12px;
-  }
-  .table-toolbar .legend {
-    display: flex; gap: 16px; color: var(--muted);
-  }
-  .table-toolbar .legend .swatch {
-    display: inline-block; width: 10px; height: 10px; margin-right: 5px;
-    vertical-align: middle;
-  }
-
   /* Step 3: Results */
   .results-summary {
     background: #1a1a1a;
@@ -681,23 +487,6 @@
     font-family: 'Helvetica Neue', sans-serif;
   }
 
-  .flag-note {
-    background: #fff9e6;
-    border-left: 3px solid var(--accent);
-    padding: 10px 14px;
-    font-size: 12px;
-    margin-bottom: 14px;
-    font-family: 'Helvetica Neue', sans-serif;
-  }
-
-  .filter-toggle {
-    display: flex; gap: 6px; align-items: center;
-    font-family: 'Helvetica Neue', sans-serif;
-    font-size: 11px;
-    cursor: pointer;
-    color: var(--muted);
-  }
-
   .info-box {
     background: #f4f0e3;
     border-left: 3px solid var(--accent);
@@ -710,6 +499,332 @@
   @media (max-width: 900px) {
     .review-header-grid { grid-template-columns: 1fr 1fr; }
   }
+
+  /* ============================================================
+     REVIEW WORKSPACE (rebuilt Dec 2026)
+     One screen, no sideways scrolling: sticky action bar, a dense line
+     list that fits the width, the reason + OK button on the line itself,
+     and a live preview of how the order will split.
+     ============================================================ */
+  .stepper {
+    display: flex; gap: 6px; align-items: center;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #a9a9a2;
+  }
+  .stepper span { padding: 4px 10px; border: 1px solid transparent; }
+  .stepper span.on { color: var(--paper); background: var(--ink); }
+  .stepper span.done { color: var(--accent-dark); }
+  .stepper i { font-style: normal; color: #c9c9c1; }
+  body.stage-review .container { max-width: 1760px; }
+  body.stage-review { padding-top: 18px; }
+  body.stage-review header.brand { margin-bottom: 14px; padding-bottom: 10px; }
+  body.stage-review header.brand h1 { font-size: 20px; }
+
+  .ws.step { padding: 0 18px 20px; }
+  .ws, .ws input, .ws select, .ws textarea, .ws button {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+  }
+
+  /* ---- sticky action bar ---- */
+  .ws-bar {
+    position: sticky; top: 0; z-index: 40;
+    margin: 0 -18px; padding: 10px 18px;
+    background: #fff;
+    border-bottom: 2px solid var(--ink);
+  }
+  .ws-bar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ws-status { display: flex; align-items: baseline; gap: 8px; min-width: 210px; }
+  .ws-status .n {
+    font-size: 30px; font-weight: 800; line-height: 1; color: var(--warn);
+    font-variant-numeric: tabular-nums;
+  }
+  .ws-status.clear .n { color: var(--ok); }
+  .ws-status .lbl { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+  .ws-status .sub { font-size: 12px; color: var(--muted); }
+  .ws-meter { height: 3px; background: var(--line-soft); margin: 8px -18px -10px; }
+  .ws-meter div { height: 100%; background: var(--ok); width: 0; transition: width 0.2s; }
+
+  .seg { display: inline-flex; border: 1px solid var(--ink); }
+  .seg button {
+    background: #fff; border: none; border-right: 1px solid var(--ink);
+    padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--ink);
+    letter-spacing: 0.04em;
+  }
+  .seg button:last-child { border-right: none; }
+  .seg button.on { background: var(--ink); color: var(--paper); }
+  .seg button .c { font-weight: 400; opacity: 0.75; margin-left: 4px; }
+  .ws input[type="search"] {
+    min-width: 0; width: 150px; padding: 7px 9px; font-size: 13px;
+    border: 1px solid var(--line-soft); background: #fff;
+  }
+  .ws input[type="search"]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .ws-bar-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ws button.ghost {
+    background: transparent; border: 1px solid var(--line-soft); color: var(--ink);
+    font-size: 12px; font-weight: 600; padding: 7px 10px; cursor: pointer;
+  }
+  .ws button.ghost:hover { border-color: var(--ink); }
+  .ws-bar button.secondary { padding: 7px 12px; }
+  .ws-bar button.primary { padding: 9px 18px; }
+  .ws button.ok {
+    background: var(--ok); color: #fff; border: none; font-weight: 700; font-size: 12px;
+    padding: 7px 12px; cursor: pointer; letter-spacing: 0.04em; white-space: nowrap;
+  }
+  .ws button.ok:hover { filter: brightness(1.12); }
+
+  /* bulk bar: appears when lines are ticked */
+  .ws-bulk {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-top: 8px; padding: 7px 10px; background: #eaf1fa; border-left: 3px solid #3a6b9a;
+    font-size: 12.5px;
+  }
+  .ws-bulk strong { margin-right: 4px; }
+  .ws-bulk select {
+    font-size: 12.5px; padding: 5px 6px; border: 1px solid #9db4cc; background: #fff; max-width: 170px;
+  }
+
+  /* ---- order tabs sit right under the bar ---- */
+  .ws .order-tabs-container { margin: 12px 0 0; padding: 8px 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ws .order-tabs-label { display: none; }
+
+  /* ---- order header: one readable line, click to edit ---- */
+  .hdr-strip {
+    margin-top: 12px; border: 1px solid var(--line-soft); background: #fafaf7;
+    display: flex; align-items: center; gap: 4px 18px; flex-wrap: wrap;
+    padding: 8px 12px; cursor: pointer; font-size: 13px;
+  }
+  .hdr-strip:hover { border-color: var(--ink); }
+  .hdr-strip .kv { white-space: nowrap; }
+  .hdr-strip .k {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted);
+    font-weight: 700; margin-right: 5px;
+  }
+  .hdr-strip .v { font-weight: 600; }
+  .hdr-strip .v.missing { color: var(--warn); font-weight: 700; }
+  .hdr-strip .edit { margin-left: auto; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-dark); }
+  .hdr-panel { border: 1px solid var(--line-soft); border-top: none; padding: 12px 12px 2px; background: #fff; }
+  .hdr-panel h3 {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted); margin: 0 0 6px;
+  }
+  .hdr-panel .review-header-grid { grid-template-columns: repeat(8, 1fr); gap: 8px; margin-bottom: 12px; }
+  .hdr-panel .review-header-grid input, .hdr-panel .review-header-grid select {
+    min-width: 0; width: 100%; padding: 5px 7px; font-size: 13px;
+  }
+
+  /* ---- grouped checks: one banner for many identical reasons ---- */
+  .ws-groups { margin-top: 10px; display: grid; gap: 6px; }
+  .grp {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: #fdf4e3; border-left: 3px solid var(--warn); padding: 7px 10px; font-size: 13px; color: #6b4100;
+  }
+  .grp .cnt {
+    background: var(--warn); color: #fff; font-weight: 800; font-size: 11px; padding: 2px 7px;
+    letter-spacing: 0.05em; white-space: nowrap;
+  }
+  .grp .txt { flex: 1; min-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grp .note { font-size: 11.5px; color: var(--muted); }
+
+  /* ---- body: lines + live split rail ---- */
+  .ws-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 12px; align-items: start; }
+  @media (min-width: 1500px) {
+    .ws-body { grid-template-columns: minmax(0, 1fr) 290px; }
+    .ws-rail { position: sticky; top: calc(var(--ws-bar-h, 60px) + 10px); max-height: calc(100vh - var(--ws-bar-h, 60px) - 24px); overflow-y: auto; }
+  }
+  @media (max-width: 1499px) {
+    .ws-rail { order: -1; }
+    .ws-rail .rail-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+    .ws-rail.shut .rail-list, .ws-rail.shut .rail-foot { display: none; }
+  }
+  @media (min-width: 1500px) { .ws-rail .rail-toggle { display: none; } }
+
+  .ws-lines {
+    --cols: 18px 26px 30px 74px 44px minmax(118px, 1.25fr) minmax(104px, 1fr) minmax(118px, 1.3fr) minmax(124px, 1.05fr) minmax(74px, 0.65fr) minmax(128px, 0.95fr) 62px 76px;
+    border: 1px solid var(--line-soft); background: #fff;
+  }
+  .ws-lines.no-kit {
+    --cols: 18px 26px 30px 74px 44px minmax(118px, 1.25fr) minmax(104px, 1fr) minmax(118px, 1.3fr) minmax(124px, 1.05fr) minmax(74px, 0.65fr) 0px 62px 76px;
+  }
+  .ws-lines.no-kit .c-kit { visibility: hidden; overflow: hidden; }
+  .ws-colhead, .ln-main { display: grid; grid-template-columns: var(--cols); column-gap: 6px; align-items: center; }
+  .ws-colhead {
+    position: sticky; top: var(--ws-bar-h, 60px); z-index: 30;
+    background: var(--ink); color: var(--paper);
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+    padding: 6px 8px;
+  }
+  .ws-colhead input { margin: 0; }
+  .ws-colhead .r { text-align: right; }
+
+  .ln { border-bottom: 1px solid #e6e6df; border-left: 4px solid transparent; padding: 3px 8px 4px 4px; scroll-margin-top: calc(var(--ws-bar-h, 60px) + 40px); }
+  .ln:last-child { border-bottom: none; }
+  .ln:hover { background: #fcfcf9; }
+  .ln.flagged { border-left-color: var(--warn); background: #fffdf7; }
+  .ln.approved { border-left-color: #9fcfa9; }
+  .ln.skipped { background: #f4f2ec; color: var(--muted); }
+  .ln.skipped .ln-main select, .ln.skipped .ln-main input { color: var(--muted); text-decoration: line-through; }
+  .ln.sel { background: #eef4fb; }
+  .ln.active { box-shadow: inset 0 0 0 2px var(--accent); }
+  .ln.hide { display: none; }
+
+  .ln-main { min-height: 30px; }
+  .ln .c-sel input { margin: 0; }
+  .ln .c-num { font-size: 12px; font-weight: 700; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .ln.flagged .c-num { color: var(--warn); }
+  .ln .c-dest span {
+    display: inline-block; min-width: 22px; text-align: center; font-size: 10.5px; font-weight: 800;
+    padding: 1px 4px; background: #efece2; color: #5d5d55; border-radius: 9px; cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .ln .c-dest span:hover { background: var(--accent); color: var(--ink); }
+  .ln .c-two { display: flex; gap: 3px; min-width: 0; }
+  .ln .c-two > * { min-width: 0; flex: 1 1 0; }
+  .ln .c-two > .mini { flex: 0 0 44px; }
+  .ln .c-price { text-align: right; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ln .c-price.nf { color: var(--warn); font-size: 10.5px; font-weight: 600; white-space: normal; line-height: 1.1; }
+  .ln .c-na { grid-column: span 5; font-size: 12px; color: var(--muted); padding-left: 6px; }
+  .ln .c-na2 { grid-column: span 2; font-size: 12px; color: var(--muted); padding-left: 6px; }
+
+  /* fields read as plain text until hovered or focused: easy to scan, one click to change */
+  .ln-main select, .ln-main input[type="text"], .ln-main input[type="number"] {
+    width: 100%; min-width: 0; height: 26px; padding: 2px 5px; font-size: 13px;
+    border: 1px solid transparent; background: transparent; color: var(--ink);
+    border-radius: 2px; text-overflow: ellipsis;
+  }
+  .ln-main select { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 14px;
+    background-image: linear-gradient(45deg, transparent 50%, #b5b5ad 50%), linear-gradient(135deg, #b5b5ad 50%, transparent 50%);
+    background-position: calc(100% - 8px) 11px, calc(100% - 4px) 11px; background-size: 4px 4px, 4px 4px; background-repeat: no-repeat; }
+  .ln-main select:hover, .ln-main input:hover { border-color: #b9b9b0; background-color: #fff; }
+  .ln-main select:focus, .ln-main input:focus { outline: none; border-color: var(--accent); background-color: #fff; box-shadow: 0 0 0 2px rgba(184,147,52,0.25); }
+  .ln-main input[data-f="sku"] { font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+  .ln-main input[data-f="qty"] { text-align: center; font-weight: 700; padding: 2px; -moz-appearance: textfield; }
+  .ln-main input[data-f="qty"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .ln-main select.empty { color: #a3a39b; }
+  .ln-main select.sm { font-size: 12px; }
+  .ln-main select.odd { color: var(--warn); font-weight: 700; }
+  .ln .bad select:first-child, .ln .bad > input {
+    background-color: #fff1c4; border-color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn);
+  }
+  .ln .soft select:first-child, .ln .soft > input { background-color: #fdf3d3; }
+  .ln.approved .soft select:first-child { background-color: transparent; }
+  .ln.approved .bad select:first-child, .ln.approved .bad > input { background-color: transparent; border-color: transparent; box-shadow: none; }
+
+  .ln .c-act { display: flex; gap: 2px; justify-content: flex-end; }
+  .ln .c-act button {
+    width: 23px; height: 23px; padding: 0; border: 1px solid transparent; background: transparent;
+    color: #a9a9a2; font-size: 13px; line-height: 1; cursor: pointer; border-radius: 50%;
+  }
+  .ln .c-act button:hover { color: var(--ink); border-color: #c9c9c1; }
+  .ln .c-act button[data-act="approve"] { border-color: #d8d8d2; font-weight: 800; }
+  .ln .c-act button[data-act="approve"]:hover { color: var(--ok); border-color: var(--ok); }
+  .ln .c-act button[data-act="approve"].on { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .ln .c-act button[data-act="delete"]:hover { color: var(--warn); border-color: var(--warn); }
+
+  /* second line: what the dealer wrote, right under what we read it as */
+  .ln-sub { display: flex; align-items: center; gap: 10px; padding: 0 0 0 86px; min-height: 20px; }
+  .ln-text {
+    flex: 1 1 auto; min-width: 0; font-size: 12px; color: #8b8b84; cursor: text;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px 5px; border: 1px solid transparent;
+  }
+  .ln-text:hover { border-color: #d9d9d1; background: #fff; }
+  .ln-text b { color: #2a2a26; font-weight: 700; }
+  .ln-text .ph { font-style: italic; color: #c2c2ba; }
+  .ln-sub textarea {
+    flex: 1 1 auto; min-width: 0; font-size: 12.5px; padding: 3px 5px; border: 1px solid var(--accent);
+    resize: vertical; min-height: 38px; line-height: 1.35;
+  }
+  .ln-sub input[data-f="modifications"] {
+    flex: 0 1 26%; min-width: 120px; font-size: 12px; padding: 1px 5px; height: 20px;
+    border: 1px solid transparent; background: transparent; color: #5d5d55;
+  }
+  .ln-sub input[data-f="modifications"]::placeholder { color: #cfcfc7; }
+  .ln-sub input[data-f="modifications"]:hover { border-color: #d9d9d1; background: #fff; }
+  .ln-sub input[data-f="modifications"]:focus { outline: none; border-color: var(--accent); background: #fff; }
+  .ln-sub .src { font-size: 10.5px; color: #a0a098; white-space: nowrap; }
+  .ln-sub .rex { font-size: 10px; font-weight: 700; background: #3a6b9a; color: #fff; padding: 1px 5px; border-radius: 3px; cursor: help; white-space: nowrap; }
+
+  /* the check: reason, one-click fixes and the OK button, all on the line */
+  .ln-flag {
+    display: flex; align-items: flex-start; gap: 10px; margin: 2px 0 1px 26px; padding: 3px 8px;
+    background: #fdf1d8; font-size: 12.5px; line-height: 1.4; color: #6b4100;
+  }
+  .ln-flag .why { flex: 1; min-width: 0; }
+  .ln-flag .why div + div { margin-top: 2px; }
+  .ln-flag .fixes { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
+  .ln-flag .fixes .lead { font-size: 11px; color: #8a6a2d; margin-right: 2px; }
+  .ln-flag .fixes .lead:not(:first-child) { margin-left: 10px; }
+  .ws button.chip {
+    background: #fff; border: 1px solid #c9a55a; color: #5c4208; font-size: 12px; font-weight: 600;
+    padding: 2px 9px; border-radius: 11px; cursor: pointer;
+  }
+  .ws button.chip:hover { background: var(--accent); border-color: var(--accent-dark); color: var(--ink); }
+  .ln-flag button.ok { padding: 3px 11px; }
+  .ln-flag .why { padding-top: 2px; }
+
+  .ws-empty { padding: 26px; text-align: center; color: var(--muted); font-size: 14px; }
+  .ws-empty button { margin-left: 8px; }
+  .ws-viewing {
+    display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: #f2ecdb; font-size: 12.5px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .ws-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .ws-foot .keys { margin-left: auto; font-size: 11.5px; color: var(--muted); }
+  .ws-foot kbd {
+    font-family: 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 11px; background: #efece2;
+    border: 1px solid #d8d4c6; border-bottom-width: 2px; padding: 0 5px; border-radius: 3px; color: var(--ink);
+  }
+  .ws-help { margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+  .ws-help summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+
+  /* ---- live split rail ---- */
+  .ws-rail { border: 1px solid var(--line-soft); background: #fafaf7; }
+  .rail-head { display: flex; align-items: baseline; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line-soft); }
+  .rail-head .n { font-size: 24px; font-weight: 800; color: var(--accent-dark); line-height: 1; }
+  .rail-head .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+  .rail-head .rail-toggle { margin-left: auto; background: none; border: none; font-size: 11px; font-weight: 700; cursor: pointer; color: var(--accent-dark); text-transform: uppercase; letter-spacing: 0.08em; }
+  .rail-list { padding: 6px; display: grid; gap: 4px; }
+  .rail-item {
+    display: grid; grid-template-columns: 24px 1fr; gap: 2px 8px; padding: 6px 8px; background: #fff;
+    border: 1px solid #e6e6df; cursor: pointer; text-align: left; width: 100%;
+  }
+  .rail-item:hover { border-color: var(--ink); }
+  .rail-item.on { border-color: var(--accent-dark); box-shadow: inset 3px 0 0 var(--accent); }
+  .rail-item .num { grid-row: span 2; font-size: 15px; font-weight: 800; color: var(--accent-dark); align-self: center; text-align: center; }
+  .rail-item .ttl { font-size: 12.5px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+  .rail-item .meta { font-size: 11.5px; color: var(--muted); }
+  .rail-item .meta .w { color: var(--warn); font-weight: 700; }
+  .rail-foot { padding: 8px 12px 10px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line-soft); }
+  .rail-foot strong { color: var(--ink); }
+
+  /* ---- toast with undo ---- */
+  .ws-toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 900;
+    background: var(--ink); color: var(--paper); padding: 10px 16px; font-size: 13px;
+    font-family: 'Helvetica Neue', Arial, sans-serif; display: flex; gap: 14px; align-items: center;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.3);
+  }
+  .ws-toast button { background: none; border: none; color: var(--accent); font-weight: 800; cursor: pointer; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+
+  /* narrow screens: wrap each line onto two rows instead of scrolling sideways */
+  @media (max-width: 1120px) {
+    .ws-colhead { display: none; }
+    .ln-main { grid-template-columns: 18px 26px 30px 70px 40px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr) 62px 70px; row-gap: 2px;
+      grid-template-areas: "sel num dest sku qty door species finish price act" ". . . . . glaze proc kit kit ."; }
+    .ln .c-sel { grid-area: sel; } .ln .c-num { grid-area: num; } .ln .c-dest { grid-area: dest; }
+    .ln .c-sku { grid-area: sku; } .ln .c-qty { grid-area: qty; } .ln .c-door { grid-area: door; }
+    .ln .c-species { grid-area: species; } .ln .c-finish { grid-area: finish; } .ln .c-glaze { grid-area: glaze; }
+    .ln .c-proc { grid-area: proc; } .ln .c-kit { grid-area: kit; } .ln .c-price { grid-area: price; } .ln .c-act { grid-area: act; }
+    .ln .c-na { grid-column: 6 / 9; } .ln .c-na2 { display: none; }
+    .hdr-panel .review-header-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  /* ---- split screen: same density as the review screen ---- */
+  #step3 .results-summary { padding: 16px 20px; margin-bottom: 12px; }
+  #step3 .results-summary .num { font-size: 36px; }
+  #step3 .subordered-list { grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 8px; }
+  #step3 .suborder-card { padding: 10px 14px; grid-template-columns: 34px 1fr auto; gap: 12px; font-family: 'Helvetica Neue', Arial, sans-serif; }
+  #step3 .suborder-card .order-num { font-size: 20px; }
+  #step3 .suborder-card button.secondary { padding: 7px 12px; }
 </style>
 </head>
 <body>
@@ -720,7 +835,12 @@
       <h1>Sample Order Splitter</h1>
       <div class="sub">Integrity Cabinets · Internal Tool</div>
     </div>
-    <div class="sub" id="statusIndicator">Idle</div>
+    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+      <nav class="stepper" id="stepper" aria-label="Progress">
+        <span data-s="upload" class="on">1 Upload</span><i>›</i><span data-s="review">2 Review</span><i>›</i><span data-s="split">3 Split</span>
+      </nav>
+      <div class="sub" id="statusIndicator">Idle</div>
+    </div>
   </header>
 
   <!-- STEP 1 -->
@@ -794,137 +914,148 @@
   </section>
 
   <!-- STEP 2 -->
-  <section class="step hidden" id="step2">
-    <h2><span class="step-num">02</span> Review &amp; Correct</h2>
-    <p class="desc">The AI extracted what it saw. Red-flagged rows need your attention. Dropdowns are your safety net — correct anything wrong before continuing.</p>
+  <section class="step hidden ws" id="step2">
+
+    <!-- Sticky action bar: everything you act with stays on screen -->
+    <div class="ws-bar" id="wsBar">
+      <div class="ws-bar-row">
+        <div class="ws-status" id="flagSummary"></div>
+        <div class="seg" id="wsFilter" role="group" aria-label="Which lines to show">
+          <button type="button" data-filter="all" class="on">All<span class="c" id="cntAll"></span></button>
+          <button type="button" data-filter="check">To check<span class="c" id="cntCheck"></span></button>
+          <button type="button" data-filter="clean">Clear<span class="c" id="cntClean"></span></button>
+        </div>
+        <input type="search" id="wsSearch" placeholder="Find in lines…  ( / )" aria-label="Find in lines" />
+        <div class="ws-bar-actions">
+          <button type="button" class="ghost" id="nextFlagBtn" title="Jump to the next line that needs a check (J)">Next check ↓</button>
+          <button type="button" class="secondary" id="approveAllBtn" title="Approve every line that still needs a check">✓ Approve all (<span id="flaggedCount">0</span>)</button>
+          <button type="button" class="ghost" id="downloadReportBtn" title="Download a CSV showing every flag, fix, and approval — send this to your manager so we can refine the tool">Report</button>
+          <button type="button" class="secondary" id="generateAllOrdersBtn" style="display:none;" title="Generate split sub-orders for ALL logical orders at once (every tab)">Generate ALL Orders →</button>
+          <button type="button" class="primary" id="generateBtn">Generate Split Orders →</button>
+        </div>
+      </div>
+      <!-- Bulk bar: shows when one or more lines are ticked -->
+      <div class="ws-bulk hidden" id="wsBulk">
+        <strong><span id="selectedCountLabel">0</span> selected</strong>
+        <button type="button" class="ok" data-bulk="approve">✓ Approve</button>
+        <select id="bulkDoor" aria-label="Set door style on selected lines"></select>
+        <select id="bulkSpecies" aria-label="Set species on selected lines"></select>
+        <select id="bulkFinish" aria-label="Set finish on selected lines"></select>
+        <button type="button" class="ghost" data-bulk="skip">Skip</button>
+        <button type="button" class="ghost" id="reExamineBtn" title="Re-run the AI extraction on the selected lines with extra scrutiny and your guidance notes">🔍 Re-examine (<span id="selectedCount">0</span>)</button>
+        <button type="button" class="ghost" data-bulk="clear">Clear selection</button>
+      </div>
+      <div class="ws-meter"><div id="wsMeterFill"></div></div>
+    </div>
 
     <!-- Order tabs (visible only when multiple logical orders were detected) -->
     <div id="orderTabsContainer" class="order-tabs-container hidden">
-      <div class="order-tabs-label">Multiple orders detected in this upload — each has its own PO and ship-to. Click a tab to review that order's lines.</div>
+      <div class="order-tabs-label">Multiple orders detected in this upload — each has its own PO and ship-to.</div>
       <div class="order-tabs" id="orderTabs"></div>
-      <div style="margin-top:8px;">
-        <button type="button" class="secondary" id="combineOrdersBtn" style="font-size:12px;">⇤ Combine orders…</button>
+      <button type="button" class="ghost" id="combineOrdersBtn">⇤ Combine orders…</button>
+    </div>
+
+    <!-- Order header: read it in one line, click to edit -->
+    <div class="hdr-strip" id="hdrStrip" role="button" tabindex="0" aria-expanded="false" title="Click to edit the order header"></div>
+    <div class="hdr-panel hidden" id="hdrPanel">
+      <h3>Order Header</h3>
+      <div class="review-header-grid">
+        <div class="field"><label>Date</label><input type="text" id="hDate" /></div>
+        <div class="field"><label>PO #</label><input type="text" id="hPO" maxlength="14" /></div>
+        <div class="field"><label>Alpha Code / Acct #</label><input type="text" id="hAlpha" /></div>
+        <div class="field"><label>Designer</label><input type="text" id="hDesigner" /></div>
+        <div class="field"><label>Job Name / Ref</label><input type="text" id="hJob" maxlength="14" /></div>
+        <div class="field">
+          <label>Order Type</label>
+          <select id="hOrderType">
+            <option value="Standard">Standard (P)</option>
+            <option value="Rush">Rush (R) · +25%</option>
+            <option value="Warranty">Warranty</option>
+            <option value="Damage">Damage</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Construction</label>
+          <select id="hConstruction">
+            <option value="">—</option>
+            <option value="PRO Series">PRO Series</option>
+            <option value="PRO I Series">PRO I Series</option>
+            <option value="CLASSIC Series">CLASSIC Series</option>
+            <option value="ELITE Series">ELITE Series</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Delivery Method</label>
+          <select id="hDelivery">
+            <option value="Standard Delivery">Standard Delivery</option>
+            <option value="Final Mile Delivery">Final Mile Delivery</option>
+            <option value="UPS">UPS</option>
+          </select>
+        </div>
+      </div>
+      <h3>Invoice To</h3>
+      <div class="review-header-grid">
+        <div class="field" style="grid-column: span 2;"><label>Customer Name</label><input type="text" id="bName" /></div>
+        <div class="field"><label>Phone</label><input type="text" id="bPhone" /></div>
+        <div class="field" style="grid-column: span 2;"><label>Street / PO Box</label><input type="text" id="bStreet" /></div>
+        <div class="field"><label>City</label><input type="text" id="bCity" /></div>
+        <div class="field"><label>State</label><input type="text" id="bState" /></div>
+        <div class="field"><label>ZIP</label><input type="text" id="bZip" /></div>
+        <div class="field" style="grid-column: span 2;"><label>Email</label><input type="text" id="bEmail" /></div>
+      </div>
+      <h3>Ship To <span style="text-transform:none; letter-spacing:0;">(leave blank if same as Invoice)</span></h3>
+      <div class="review-header-grid">
+        <div class="field" style="grid-column: span 2;"><label>Customer Name</label><input type="text" id="sName" /></div>
+        <div class="field"><label>Phone</label><input type="text" id="sPhone" /></div>
+        <div class="field" style="grid-column: span 2;"><label>Street / PO Box</label><input type="text" id="sStreet" /></div>
+        <div class="field"><label>City</label><input type="text" id="sCity" /></div>
+        <div class="field"><label>State</label><input type="text" id="sState" /></div>
+        <div class="field"><label>ZIP</label><input type="text" id="sZip" /></div>
+        <div class="field" style="grid-column: span 2;"><label>Email</label><input type="text" id="sEmail" /></div>
       </div>
     </div>
 
-    <div class="flag-note" id="flagSummary"></div>
+    <!-- Same check on many lines → one banner, one click -->
+    <div class="ws-groups" id="wsGroups"></div>
 
-    <h3 style="font-family:'Helvetica Neue',sans-serif; font-size:11px; text-transform:uppercase; letter-spacing:0.15em; color:var(--muted); margin:0 0 10px;">Order Header</h3>
-    <div class="review-header-grid">
-      <div class="field">
-        <label>Date</label>
-        <input type="text" id="hDate" />
-      </div>
-      <div class="field">
-        <label>PO #</label>
-        <input type="text" id="hPO" maxlength="14" />
-      </div>
-      <div class="field">
-        <label>Alpha Code / Account #</label>
-        <input type="text" id="hAlpha" />
-      </div>
-      <div class="field">
-        <label>Designer</label>
-        <input type="text" id="hDesigner" />
-      </div>
-      <div class="field">
-        <label>Job Name / Reference</label>
-        <input type="text" id="hJob" maxlength="14" />
-      </div>
-      <div class="field">
-        <label>Order Type</label>
-        <select id="hOrderType">
-          <option value="Standard">Standard (P)</option>
-          <option value="Rush">Rush (R) · +25%</option>
-          <option value="Warranty">Warranty</option>
-          <option value="Damage">Damage</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Construction</label>
-        <select id="hConstruction">
-          <option value="">—</option>
-          <option value="PRO Series">PRO Series</option>
-          <option value="PRO I Series">PRO I Series</option>
-          <option value="CLASSIC Series">CLASSIC Series</option>
-          <option value="ELITE Series">ELITE Series</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Delivery Method</label>
-        <select id="hDelivery">
-          <option value="Standard Delivery">Standard Delivery</option>
-          <option value="Final Mile Delivery">Final Mile Delivery</option>
-          <option value="UPS">UPS</option>
-        </select>
-      </div>
-    </div>
-
-    <h3 style="font-family:'Helvetica Neue',sans-serif; font-size:11px; text-transform:uppercase; letter-spacing:0.15em; color:var(--muted); margin:16px 0 10px;">Invoice To</h3>
-    <div class="review-header-grid">
-      <div class="field"><label>Customer Name</label><input type="text" id="bName" /></div>
-      <div class="field"><label>Phone</label><input type="text" id="bPhone" /></div>
-      <div class="field" style="grid-column: span 2;"><label>Street / PO Box</label><input type="text" id="bStreet" /></div>
-      <div class="field"><label>City</label><input type="text" id="bCity" /></div>
-      <div class="field"><label>State</label><input type="text" id="bState" /></div>
-      <div class="field"><label>ZIP</label><input type="text" id="bZip" /></div>
-      <div class="field"><label>Email</label><input type="text" id="bEmail" /></div>
-    </div>
-
-    <h3 style="font-family:'Helvetica Neue',sans-serif; font-size:11px; text-transform:uppercase; letter-spacing:0.15em; color:var(--muted); margin:16px 0 10px;">Ship To <span style="text-transform:none; letter-spacing:0; font-size:10px;">(leave blank if same as Invoice)</span></h3>
-    <div class="review-header-grid">
-      <div class="field"><label>Customer Name</label><input type="text" id="sName" /></div>
-      <div class="field"><label>Phone</label><input type="text" id="sPhone" /></div>
-      <div class="field" style="grid-column: span 2;"><label>Street / PO Box</label><input type="text" id="sStreet" /></div>
-      <div class="field"><label>City</label><input type="text" id="sCity" /></div>
-      <div class="field"><label>State</label><input type="text" id="sState" /></div>
-      <div class="field"><label>ZIP</label><input type="text" id="sZip" /></div>
-      <div class="field"><label>Email</label><input type="text" id="sEmail" /></div>
-    </div>
-
-    <div class="table-toolbar" style="margin-top:28px;">
+    <div class="ws-body">
       <div>
-        <h3 style="font-family:'Helvetica Neue',sans-serif; font-size:11px; text-transform:uppercase; letter-spacing:0.15em; color:var(--muted); margin:0;">Line Items</h3>
+        <div class="ws-lines" id="wsLines">
+          <div class="ws-colhead">
+            <div><input type="checkbox" id="selectAllLines" title="Select all lines" /></div>
+            <div class="r">#</div>
+            <div title="Which split order this line lands on">Ord</div>
+            <div>SKU</div>
+            <div>Qty</div>
+            <div>Door style</div>
+            <div>Species</div>
+            <div>Finish</div>
+            <div>Glaze</div>
+            <div>Process</div>
+            <div class="c-kit">Kit options</div>
+            <div class="r">List $</div>
+            <div></div>
+          </div>
+          <div class="ws-viewing hidden" id="wsViewing"></div>
+          <div id="lineTableBody"></div>
+        </div>
+        <div class="ws-foot">
+          <button type="button" class="secondary" id="addLineBtn">+ Add Line</button>
+          <button type="button" class="ghost" id="reviewStartOverBtn">Start over</button>
+          <span class="keys"><kbd>J</kbd> / <kbd>K</kbd> next / previous check · <kbd>A</kbd> approve · <kbd>/</kbd> find · <kbd>Esc</kbd> leave a field</span>
+        </div>
+        <details class="ws-help">
+          <summary>How lines split</summary>
+          <div style="margin-top:6px;">SD, SFK, FSFK, and Parts each go on separate orders. Within SD/SFK/FSFK, unique combos of Species + Finish category + Glaze + Finish process split. SFK and FSFK additionally split by Drawer Front type (Slab vs 5PC). Atlantis, Aruba, Easton, Lexington, Nassau &amp; Salem (SD/SFK/NDR) each get their own order. Parts split into three buckets: Paint Color Blocks (CBBOX, CBSET, CBSET-M, CBSET-PNT), Stain Color Blocks (CBSET-C, CBSET-H, CBSET-O, CBSET-WO, CBSET-STN), and general Parts (LIT, TKIT, etc.). CB lines ride along on matching SD/SFK orders when species + finish + glaze + finish process all match.</div>
+        </details>
       </div>
-      <div class="legend">
-        <label class="filter-toggle"><input type="checkbox" id="showFiltered" /> Show skipped lines</label>
-        <span><span class="swatch" style="background:var(--warn)"></span>Flagged — review</span>
-      </div>
+
+      <!-- Live preview of the split, updated on every edit -->
+      <aside class="ws-rail" id="wsRail" aria-label="Split preview"></aside>
     </div>
 
-    <div style="overflow-x:auto; border:1px solid var(--line-soft); position:relative;">
-      <table class="line-table" id="lineTable">
-        <thead>
-          <tr>
-            <th style="width:34px" title="Select lines for re-examination"><input type="checkbox" id="selectAllLines" /></th>
-            <th style="width:130px">#</th>
-            <th style="width:90px">SKU *</th>
-            <th style="width:55px">Qty</th>
-            <th style="width:240px">Item / Nomenclature</th>
-            <th style="width:110px">Frame<br><span style="font-weight:400; font-size:9px">(FSFK only)</span></th>
-            <th style="width:170px">Door Style</th>
-            <th style="width:140px">Species *</th>
-            <th style="width:220px">Finish *</th>
-            <th style="width:120px">Finish Process *</th>
-            <th style="width:110px">Drawer Front *<br><span style="font-weight:400; font-size:9px">(SFK/FSFK only)</span></th>
-            <th style="width:160px">Modifications</th>
-            <th style="width:100px">Ext List $</th>
-            <th style="width:65px">Controls</th>
-          </tr>
-        </thead>
-        <tbody id="lineTableBody"></tbody>
-      </table>
-    </div>
-    <div class="small" style="margin-top:6px">* = splitting field. SD, SFK, FSFK, and Parts each go on separate orders. Within SD/SFK/FSFK, unique combos of Species + Finish category + Glaze + Finish process split. SFK and FSFK additionally split by Drawer Front type (Slab vs 5PC). Atlantis, Aruba, Easton, Lexington, Nassau &amp; Salem (SD/SFK/NDR) each get their own order. Parts split into three buckets: Paint Color Blocks (CBBOX, CBSET, CBSET-M, CBSET-PNT), Stain Color Blocks (CBSET-C, CBSET-H, CBSET-O, CBSET-WO, CBSET-STN), and general Parts (LIT, TKIT, etc.). CB lines ride along on matching SD/SFK orders when species + finish + glaze + finish process all match. <strong>Drag the bottom scrollbar to see all columns.</strong></div>
-
-    <div style="margin-top:20px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-      <button class="secondary" id="addLineBtn">+ Add Line</button>
-      <button class="secondary" id="approveAllBtn" title="Approve every currently-flagged line at once — use after you've eyeballed the corrections">✓ Approve All Flagged (<span id="flaggedCount">0</span>)</button>
-      <button class="secondary" id="reExamineBtn" style="display:none;" title="Re-run the AI extraction on the selected lines with extra scrutiny and your guidance notes">🔍 Re-examine Selected Lines (<span id="selectedCount">0</span>)</button>
-      <button class="secondary" id="downloadReportBtn" title="Download a CSV showing every flag, fix, and approval — send this to your manager so we can refine the tool">📋 Download Review Report</button>
-      <button class="secondary" id="generateAllOrdersBtn" style="margin-left:auto; display:none;" title="Generate split sub-orders for ALL logical orders at once (every tab)">Generate ALL Orders →</button>
-      <button class="primary" id="generateBtn">Generate Split Orders →</button>
-    </div>
+    <datalist id="skuDatalist"></datalist>
+    <div class="ws-toast hidden" id="wsToast"><span id="wsToastMsg"></span><button type="button" id="wsToastUndo">Undo</button></div>
 
     <!-- Combine orders modal -->
     <div id="combineModal" class="re-exam-modal hidden">
@@ -960,7 +1091,11 @@
 
   <!-- STEP 3 -->
   <section class="step hidden" id="step3">
-    <h2><span class="step-num">03</span> Split Orders</h2>
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+      <h2 style="margin:0; flex:1;"><span class="step-num">03</span> Split Orders</h2>
+      <button class="secondary" id="backToReviewBtn">← Back to Review</button>
+      <button class="secondary" id="startOverBtn">Start Over</button>
+    </div>
 
     <div class="results-summary">
       <div>
@@ -987,10 +1122,6 @@
 
     <div class="subordered-list" id="subordersList"></div>
 
-    <div style="margin-top:24px;">
-      <button class="secondary" id="backToReviewBtn">← Back to Review</button>
-      <button class="secondary" id="startOverBtn" style="margin-left:8px">Start Over</button>
-    </div>
   </section>
 
 </div>
@@ -1818,8 +1949,8 @@ extractBtn.addEventListener('click', runExtraction);
 async function runExtraction() {
   console.log('[extract] runExtraction triggered');
 
-  if (state.files.length === 0) {
-    showExtractError('No files uploaded. Drop a PDF, Excel, or image first.');
+  if (state.files.length === 0 && getPastedText().length === 0) {
+    showExtractError('No files uploaded. Drop a PDF, Excel, or image first, or paste the order text.');
     return;
   }
 
@@ -2045,8 +2176,8 @@ async function runExtraction() {
       setStatus(`Ready for review — ${totalLines} lines extracted`);
     }
 
-    document.getElementById('step2').classList.remove('hidden');
-    document.getElementById('step2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    wsResetView();
+    setStage('review');
   } catch (err) {
     console.error('[extract] ERROR:', err);
     let msg = err.message || String(err);
@@ -4114,271 +4245,613 @@ function getFlagFields(line) {
   return fields;
 }
 
-function updateFlagSummary() {
-  const flagged = state.flags.size;
-  const skipped = state.lines.filter(l => l.isNonDoor).length;
-  const approved = state.lines.filter(l => l.approved && !l.isNonDoor).length;
-  const active = state.lines.length - skipped;
-  const el = document.getElementById('flagSummary');
-  const skippedText = skipped > 0 ? ` ${skipped} line(s) marked to skip.` : '';
-  const approvedText = approved > 0 ? ` ${approved} approved.` : '';
-  if (flagged === 0) {
-    el.innerHTML = `✓ ${active} line(s) extracted cleanly.${skippedText}${approvedText}`;
-    el.style.background = '#eaf4ec';
-    el.style.borderLeftColor = 'var(--ok)';
-  } else {
-    el.innerHTML = `<strong>${flagged} line(s) need review.</strong> Look for the red marker on the left of each row, then either fix the issue or click the green ✓ to approve as-is.${skippedText}${approvedText}`;
-    el.style.background = '#fff9e6';
-    el.style.borderLeftColor = 'var(--accent)';
-  }
+/* ============================================================
+   REVIEW WORKSPACE — UI layer (rebuilt Dec 2026)
+   ------------------------------------------------------------
+   Presentation and interaction only. Every rule decision still
+   comes from the functions above (getFlagReasons, getFlagFields,
+   validateDoorSpeciesFinish, the recommenders) and from
+   splitOrders(); nothing here decides what is valid.
+   ============================================================ */
+const ws = {
+  filter: 'all',        // all | check | clean
+  search: '',
+  active: -1,           // index of the highlighted line
+  groupFilter: null,    // Set of line indices when viewing one split order / one check group
+  groupFilterLabel: '',
+  lastSel: -1,          // last ticked checkbox, for shift-click ranges
+  mouseSelect: null,    // <select> last opened with the mouse
+  undo: null,
+  toastTimer: null,
+  chromeQueued: false,
+  preview: null,        // last live split result
+};
+const WS_DOOR_SKUS = ['SD', 'SFK', 'NDR', 'SMB15', 'FSFK'];
+
+function wsKind(line) {
+  const sku = (line.sku || '').toUpperCase();
+  return {
+    sku,
+    isFsfk: sku === 'FSFK',
+    isSfk: sku === 'SFK',
+    isCb: sku === 'CB',
+    // Same definition the table has always used: anything that is not a
+    // sample door / kit SKU is laid out as a Part.
+    isPart: !WS_DOOR_SKUS.includes(sku),
+  };
+}
+function wsNeedsCheck(i) {
+  const l = state.lines[i];
+  return !!l && state.flags.has(i) && !l.isNonDoor && !l.approved;
+}
+function wsCheckIndices() {
+  const out = [];
+  state.lines.forEach((l, i) => { if (wsNeedsCheck(i)) out.push(i); });
+  return out;
+}
+// Reasons shown on a line. getFlagReasons is the source; a line that was
+// force-flagged with nothing left to report (a re-examined line) still gets
+// a sentence, so it can be approved from the line itself.
+function wsReasons(i) {
+  if (!wsNeedsCheck(i)) return [];
+  const line = state.lines[i];
+  const r = getFlagReasons(line);
+  if (r.length) return r;
+  return [line.reExaminedNote
+    ? 'Re-examined — check the new values, then approve.'
+    : 'Flagged for review — check this line, then approve.'];
+}
+// Group key for "the same check on many lines": only the line/row reference
+// is ignored, so "assumed qty 1" and "assumed qty 2" stay separate groups.
+function wsReasonKey(reason) {
+  return String(reason).replace(/\b(line|row|item|page|image)\s*#?\s*\d+\b/gi, '$1 #').trim();
+}
+function wsReasonLabel(key) {
+  // Banner text: drop the line reference and the long list of alternatives
+  // (those are on each line as one-click chips).
+  let t = key.replace(/^(line|row|item) #\s*/i, '').replace(/^[\s:—-]+/, '').split(/ (?=Keeping .*valid: |Or keep )/)[0];
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
-// Builds the full-width explanation row that sits directly under a CHK-flagged
-// line. Spans every column of the line table (14) so the text has room to
-// breathe. Each flag reason gets its own line so multi-reason flags (e.g. an
-// invalid combo PLUS a recommendation) read as a short list, not a run-on.
-const LINE_TABLE_COLS = 14;
-function flagRowHtml(idx, reasonText, srcRef) {
-  const reasons = String(reasonText || '').split(' · ').filter(Boolean);
-  const body = reasons.length > 1
-    ? reasons.map(r => `<div>• ${escapeHtml(r)}</div>`).join('')
-    : escapeHtml(reasonText);
-  const src = srcRef
-    ? `<span class="flag-row-src" title="Look here in your original file">📄 ${escapeHtml(srcRef)}</span>`
-    : '';
-  return `<tr class="flag-row" data-flag-for="${idx}"><td colspan="${LINE_TABLE_COLS}"><span class="flag-row-label">Check</span>${body}${src}</td></tr>`;
+/* ---------- status, counts, header summary ---------- */
+function updateFlagSummary() {
+  const total = state.lines.length;
+  const skipped = state.lines.filter(l => l.isNonDoor).length;
+  const approved = state.lines.filter(l => l.approved && !l.isNonDoor).length;
+  const active = total - skipped;
+  const toCheck = wsCheckIndices().length;
+  const el = document.getElementById('flagSummary');
+  if (!el) return;
+  const extras = [];
+  if (approved) extras.push(`${approved} approved`);
+  if (skipped) extras.push(`${skipped} skipped`);
+  const tail = extras.length ? ' · ' + extras.join(' · ') : '';
+  el.classList.toggle('clear', toCheck === 0);
+  el.innerHTML = toCheck === 0
+    ? `<span class="n">✓</span><span><span class="lbl">All clear</span><br><span class="sub">${active} line${active === 1 ? '' : 's'}${tail}</span></span>`
+    : `<span class="n">${toCheck}</span><span><span class="lbl">to check</span><br><span class="sub">of ${active} line${active === 1 ? '' : 's'}${tail}</span></span>`;
+  const fill = document.getElementById('wsMeterFill');
+  if (fill) fill.style.width = active ? Math.round(100 * (active - toCheck) / active) + '%' : '0%';
+  const set = (id, n) => { const e = document.getElementById(id); if (e) e.textContent = n; };
+  set('cntAll', total);
+  set('cntCheck', toCheck);
+  set('cntClean', active - toCheck);
+  const next = document.getElementById('nextFlagBtn');
+  if (next) next.style.display = toCheck ? '' : 'none';
+  updateHeaderStrip();
+  wsQueueChrome();
+}
+
+function updateHeaderStrip() {
+  const strip = document.getElementById('hdrStrip');
+  if (!strip) return;
+  const v = (id) => { const e = document.getElementById(id); return e ? (e.value || '').trim() : ''; };
+  const kv = (k, val, required) => {
+    const cls = val ? 'v' : (required ? 'v missing' : 'v');
+    return `<span class="kv"><span class="k">${k}</span><span class="${cls}">${val ? escapeHtml(val) : (required ? 'missing' : '—')}</span></span>`;
+  };
+  const place = (name, city, st) => [name, [city, st].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+  const bill = place(v('bName'), v('bCity'), v('bState'));
+  const shipRaw = place(v('sName'), v('sCity'), v('sState')) || v('sStreet');
+  const open = !document.getElementById('hdrPanel').classList.contains('hidden');
+  strip.setAttribute('aria-expanded', open ? 'true' : 'false');
+  strip.innerHTML =
+    kv('PO', v('hPO'), true) +
+    kv('Customer', bill, true) +
+    kv('Ship to', shipRaw || 'Same as invoice', false) +
+    kv('Acct', v('hAlpha'), false) +
+    kv('Job', v('hJob'), false) +
+    kv('Designer', v('hDesigner'), false) +
+    kv('Type', v('hOrderType'), false) +
+    kv('Series', v('hConstruction'), false) +
+    kv('Delivery', v('hDelivery'), false) +
+    kv('Date', v('hDate'), false) +
+    `<span class="edit">${open ? 'Close ▴' : 'Edit ▾'}</span>`;
+}
+
+/* ---------- field controls ---------- */
+function wsOpt(value, label, selected) {
+  return `<option value="${escapeHtml(value)}"${selected ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+}
+function renderSkuSelect(line) {
+  return `<input type="text" data-f="sku" value="${escapeHtml((line.sku || '').toUpperCase())}" list="skuDatalist" autocomplete="off" spellcheck="false" aria-label="SKU" />`;
+}
+function renderDoorStyleSelect(line, isFsfk) {
+  // FSFK lines only get Elite door styles; every other door SKU gets the main list.
+  const validStyles = isFsfk ? ELITE_DOOR_STYLES : DOOR_STYLES;
+  const missing = line.doorStyle && !validStyles.includes(line.doorStyle);
+  const variant = (line.doorStyleVariant || '').toUpperCase();
+  return `<select data-f="doorStyle" class="${line.doorStyle ? '' : 'empty'}" aria-label="Door style">
+      <option value="">— door style —</option>
+      ${validStyles.map(s => wsOpt(s, s, s === line.doorStyle)).join('')}
+      ${missing ? wsOpt(line.doorStyle, line.doorStyle + ' (unknown)', true) : ''}
+    </select><select data-f="doorStyleVariant" class="mini sm${variant ? '' : ' empty'}" title="Door style variant (does not affect splitting)" aria-label="Door style variant">
+      ${DOOR_STYLE_VARIANT_OPTIONS.map(o => wsOpt(o.code, o.code || 'std', o.code === variant)).join('')}
+    </select>`;
+}
+function renderSpeciesSelect(line) {
+  const known = SPECIES.some(s => s.value === line.species);
+  return `<select data-f="species" class="${line.species ? '' : 'empty'}" aria-label="Species">
+      <option value="">— species —</option>
+      ${SPECIES.map(s => wsOpt(s.value, s.label, s.value === line.species)).join('')}
+      ${line.species && !known ? wsOpt(line.species, line.species + ' (unknown)', true) : ''}
+    </select>`;
+}
+function renderFinishSelect(line) {
+  const groups = [
+    { group: 'Stain', items: STAIN_FINISHES },
+    { group: 'Paint', items: PAINT_FINISHES },
+    { group: 'Translucent Paint', items: TRANSLUCENT_FINISHES },
+  ];
+  const current = `${line.finishType}|${line.finishName}`;
+  let matched = false;
+  let options = '<option value="">— finish —</option>';
+  groups.forEach(g => {
+    options += `<optgroup label="${g.group}">`;
+    g.items.forEach(f => {
+      const val = `${g.group}|${f}`;
+      // Display only: a finish whose type came through blank still shows by name.
+      const isSel = !matched && (val === current || (!line.finishType && f === line.finishName));
+      if (isSel) matched = true;
+      options += wsOpt(val, f, isSel);
+    });
+    options += '</optgroup>';
+  });
+  // A finish name that is not in the catalog used to show as "— pick —",
+  // hiding what was actually read. Show it, marked, so it can be corrected.
+  let odd = false;
+  if (!matched && line.finishName) {
+    odd = true;
+    const home = groups.find(g => g.items.includes(line.finishName));
+    const label = home
+      ? `${line.finishName} — read as ${line.finishType || 'no type'}, catalog says ${home.group}`
+      : `${line.finishName} (not in catalog)`;
+    options += wsOpt(current, label, true);
+  }
+  return `<select data-f="finish" class="${line.finishName ? (odd ? 'odd' : '') : 'empty'}"${odd ? ' title="This finish does not match the catalog as read — pick the right one from the list"' : ''} aria-label="Finish">${options}</select>`;
+}
+function renderGlazeSelects(line) {
+  return `<select data-f="glazeColor" class="sm${line.glazeColor ? '' : ' empty'}" aria-label="Glaze color"><option value="">No glaze</option>${GLAZE_COLORS.map(g => wsOpt(g, g, g === line.glazeColor)).join('')}</select><select data-f="glazeTechnique" class="sm${line.glazeTechnique ? '' : ' empty'}" aria-label="Glaze technique"><option value="">—</option>${GLAZE_TECHNIQUES.map(t => wsOpt(t, t, t === line.glazeTechnique)).join('')}</select>`;
+}
+function renderFinishProcessSelect(line) {
+  const current = (line.finishProcess || '').trim();
+  return `<select data-f="finishProcess" class="sm${current ? '' : ' empty'}" aria-label="Finish process">${FINISH_PROCESS_OPTIONS.map(p => wsOpt(p.code, p.code ? p.label : 'No process', p.code === current)).join('')}</select>`;
+}
+function renderDrawerFrontSelect(line) {
+  // SFK and FSFK split by drawer front type. Slab is the default when the
+  // dealer didn't specify (per business rule).
+  const current = line.drawerFrontType || 'Slab';
+  return `<select data-f="drawerFrontType" class="sm" aria-label="Drawer front">${wsOpt('Slab', 'Slab DF', current === 'Slab')}${wsOpt('5PC', '5PC DF', current === '5PC')}</select>`;
+}
+function renderFrameTypeSelect(line) {
+  const current = (line.fsfkFrameType || '').toUpperCase();
+  return `<select data-f="fsfkFrameType" class="sm${current ? '' : ' empty'}" aria-label="Frame type"><option value="">Frame?</option>${FSFK_FRAME_TYPES.map(f => wsOpt(f.code, f.code === 'B' ? 'Beaded' : 'Standard', f.code === current)).join('')}</select>`;
+}
+function wsPriceHtml(line) {
+  const p = priceLine(line);
+  if (p.found) return { cls: '', html: `<span title="${fmtMoney(p.unitPrice)} each">${fmtMoney(p.extPrice)}</span>` };
+  return line.sku ? { cls: ' nf', html: 'SKU not found' } : { cls: '', html: '—' };
+}
+
+// Dealer text with the words we matched to a field in dark type, so anything
+// the fields do NOT account for stays visibly grey right under them.
+function wsDealerTextHtml(line) {
+  const t = line.itemText || '';
+  if (!t.trim()) return '<span class="ph">dealer text — click to add</span>';
+  const terms = [line.doorStyle, line.species, line.finishName, line.glazeColor, line.glazeTechnique, line.finishProcess, line.drawerFrontType]
+    .map(v => (v || '').trim()).filter(v => v.length > 1 && v !== 'None')
+    .sort((a, b) => b.length - a.length)
+    .map(v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'));
+  if (!terms.length) return escapeHtml(t);
+  let re;
+  try { re = new RegExp(`\\b(${terms.join('|')})\\b`, 'gi'); } catch (e) { return escapeHtml(t); }
+  return t.split(re).map((part, k) => k % 2 ? `<b>${escapeHtml(part)}</b>` : escapeHtml(part)).join('');
+}
+
+// One-click fixes for an invalid species × finish combination. Candidates
+// come from the existing recommenders, and each one is run back through
+// validateDoorSpeciesFinish before it is offered, so a chip can only ever
+// produce a combination the rules already accept.
+function wsQuickFixes(line) {
+  const k = wsKind(line);
+  if (k.isPart && !k.isCb) return [];
+  const fin = line.finishName;
+  if (!fin || !(STAIN_RULES[fin] || PAINT_RULES[fin] || TRANSLUCENT_PAINT_RULES[fin])) return [];
+  const door = k.isCb ? '' : line.doorStyle;
+  const cat = inferFinishCategoryFromLine(line);
+  if (line.species && !validateDoorSpeciesFinish(door, line.species, cat, fin)) return [];
+  // Standing painted-product rules also narrow what is offered: Atlantis /
+  // Nassau / Aruba take opaque paint on MDF only, and an FSFK is never MDF.
+  const mdfOnlyDoor = PAINT_MDF_ONLY_DOOR_STYLES.has((door || '').trim().toLowerCase());
+  const comboOk = (species, finishName) => {
+    const isMdf = (species || '').toLowerCase() === 'mdf';
+    if (k.isFsfk && isMdf) return false;
+    if (mdfOnlyDoor && PAINT_RULES[finishName] && !isMdf) return false;
+    return true;
+  };
+  const fixes = [];
+  recommendSpeciesForFinish(door, fin).slice(0, 8).forEach(s => {
+    if (comboOk(s, fin) && !validateDoorSpeciesFinish(door, s, cat, fin)) fixes.push({ field: 'species', value: s, label: s });
+  });
+  if (line.species) {
+    const rec = recommendFinishesForSpecies(line.species, fin);
+    const list = rec.sameCategory.length ? rec.sameCategory : rec.others;
+    list.slice(0, 8).forEach(f => {
+      const type = STAIN_RULES[f] ? 'Stain' : (PAINT_RULES[f] ? 'Paint' : 'Translucent Paint');
+      if (comboOk(line.species, f) && !validateDoorSpeciesFinish(door, line.species, type, f)) fixes.push({ field: 'finish', value: `${type}|${f}`, label: f });
+    });
+  }
+  return fixes;
+}
+
+/* ---------- one line ---------- */
+function wsRowHtml(line, i) {
+  const k = wsKind(line);
+  const flagged = wsNeedsCheck(i);
+  const reasons = wsReasons(i);
+  // getFlagFields marks door style + species + finish on any line that carries
+  // a note ("one of these might be off"). Fields with a specific problem —
+  // missing, discontinued, invalid combination — get the loud outline; the
+  // note-only ones get a light tint, so the real problems stand out.
+  const bad = flagged ? getFlagFields(line) : new Set();
+  const hard = flagged ? getFlagFields(Object.assign({}, line, { notes: '', confidence: 'high' })) : new Set();
+  const b = (f) => hard.has(f) ? ' bad' : (bad.has(f) ? ' soft' : '');
+  const price = wsPriceHtml(line);
+  const cls = ['ln'];
+  if (flagged) cls.push('flagged');
+  if (line.approved && !line.isNonDoor) cls.push('approved');
+  if (line.isNonDoor) cls.push('skipped');
+  if (state.selectedForReview && state.selectedForReview.has(i)) cls.push('sel');
+  if (i === ws.active) cls.push('active');
+
+  let fields;
+  if (k.isPart && !k.isCb) {
+    fields = `<div class="c-na">${k.sku ? 'Part — no door, species or finish' : 'Set a SKU to fill in this line'}</div>`;
+  } else if (k.isCb) {
+    fields = `<div class="c-door" style="font-size:12px; color:var(--muted); padding-left:6px;">Color block</div>
+      <div class="c-species${b('species')}">${renderSpeciesSelect(line)}</div>
+      <div class="c-finish${b('finish')}">${renderFinishSelect(line)}</div>
+      <div class="c-glaze c-two">${renderGlazeSelects(line)}</div>
+      <div class="c-proc"></div>`;
+  } else {
+    fields = `<div class="c-door c-two${b('doorStyle')}">${renderDoorStyleSelect(line, k.isFsfk)}</div>
+      <div class="c-species${b('species')}">${renderSpeciesSelect(line)}</div>
+      <div class="c-finish${b('finish')}">${renderFinishSelect(line)}</div>
+      <div class="c-glaze c-two">${renderGlazeSelects(line)}</div>
+      <div class="c-proc">${renderFinishProcessSelect(line)}</div>`;
+  }
+  const kit = k.isFsfk ? renderFrameTypeSelect(line) + renderDrawerFrontSelect(line)
+            : (k.isSfk ? renderDrawerFrontSelect(line) : '');
+
+  const srcRef = (line.sourceRef || '').trim();
+  const rex = line.reExaminedNote
+    ? `<span class="rex" title="Re-examined with operator note: ${escapeHtml(line.reExaminedNote)}">re-examined</span>` : '';
+
+  let flagHtml = '';
+  if (flagged) {
+    const fixes = wsQuickFixes(line);
+    const shown = reasons
+      // With chips on the line, the long "Keeping X, these finishes are valid…"
+      // sentence would only repeat them.
+      .map(r => fixes.length ? r.split(/ (?=Keeping .*valid: |Or keep )/)[0] : r)
+      .filter(r => !(fixes.length && /^To keep /.test(r)));
+    const sp = fixes.filter(f => f.field === 'species');
+    const fi = fixes.filter(f => f.field === 'finish');
+    const chips = (arr) => arr.map(f =>
+      `<button type="button" class="chip" data-act="fix" data-field="${f.field}" data-value="${escapeHtml(f.value)}">${escapeHtml(f.label)}</button>`).join('');
+    const fixHtml = fixes.length ? `<div class="fixes">${
+      sp.length ? `<span class="lead">Keep ${escapeHtml(line.finishName)}, ${line.species ? 'change' : 'set'} species to</span>${chips(sp)}` : ''}${
+      fi.length ? `<span class="lead">${sp.length ? 'or keep' : 'Keep'} ${escapeHtml(line.species)}, change finish to</span>${chips(fi)}` : ''}</div>` : '';
+    flagHtml = `<div class="ln-flag">
+      <button type="button" class="ok" data-act="approve" title="Approve this line as it is (A)">✓ OK</button>
+      <div class="why">${shown.map(r => `<div>${escapeHtml(r)}</div>`).join('')}${fixHtml}</div>
+    </div>`;
+  }
+
+  return `<div class="${cls.join(' ')}" data-idx="${i}">
+    <div class="ln-main">
+      <div class="c-sel"><input type="checkbox" class="line-select" data-idx="${i}" ${state.selectedForReview && state.selectedForReview.has(i) ? 'checked' : ''} title="Select (shift-click for a range)" aria-label="Select line ${i + 1}" /></div>
+      <div class="c-num">${i + 1}</div>
+      <div class="c-dest"></div>
+      <div class="c-sku${b('sku')}">${renderSkuSelect(line)}</div>
+      <div class="c-qty${b('qty')}"><input type="number" min="1" value="${escapeHtml(String(line.qty == null ? '' : line.qty))}" data-f="qty" aria-label="Quantity" /></div>
+      ${line.isNonDoor ? '<div class="c-na">Skipped — left off every split order</div>' : fields}
+      <div class="c-kit c-two">${line.isNonDoor ? '' : kit}</div>
+      <div class="c-price${price.cls}">${price.html}</div>
+      <div class="c-act">
+        <button type="button" data-act="approve" class="${line.approved ? 'on' : ''}" title="${line.approved ? 'Approved — click to un-approve and re-run the checks' : 'Approve this line'}" aria-label="Approve">✓</button>
+        <button type="button" data-act="skip" title="${line.isNonDoor ? 'Restore line' : 'Skip this line entirely'}" aria-label="Skip">${line.isNonDoor ? '↩' : '⊘'}</button>
+        <button type="button" data-act="delete" title="Delete line" aria-label="Delete">×</button>
+      </div>
+    </div>
+    <div class="ln-sub">
+      <div class="ln-text" data-act="edittext" title="${escapeHtml(line.itemText || '')}">${wsDealerTextHtml(line)}</div>
+      <input type="text" data-f="modifications" value="${escapeHtml(line.modifications || '')}" placeholder="modifications" title="${escapeHtml(line.modifications || '')}" aria-label="Modifications" />
+      ${rex}${srcRef ? `<span class="src" title="Look here in your original file">📄 ${escapeHtml(srcRef)}</span>` : ''}
+    </div>
+    ${flagHtml}
+  </div>`;
+}
+
+function wsRowVisible(i) {
+  const l = state.lines[i];
+  if (!l) return false;
+  if (ws.groupFilter && !ws.groupFilter.has(i)) return false;
+  if (ws.filter === 'check' && !wsNeedsCheck(i)) return false;
+  if (ws.filter === 'clean' && (wsNeedsCheck(i) || l.isNonDoor)) return false;
+  if (ws.search) {
+    const hay = [i + 1, l.sku, l.itemText, l.doorStyle, l.species, l.finishName, l.glazeColor, l.glazeTechnique,
+      l.finishProcess, l.modifications, l.sourceRef].join(' ').toLowerCase();
+    if (!ws.search.split(/\s+/).every(w => hay.includes(w))) return false;
+  }
+  return true;
+}
+function wsApplyVisibility() {
+  const body = document.getElementById('lineTableBody');
+  if (!body) return;
+  let shown = 0;
+  body.querySelectorAll('.ln').forEach(el => {
+    const vis = wsRowVisible(+el.dataset.idx);
+    el.classList.toggle('hide', !vis);
+    if (vis) shown++;
+  });
+  let empty = body.querySelector('.ws-empty');
+  if (shown === 0 && state.lines.length) {
+    if (!empty) { empty = document.createElement('div'); empty.className = 'ws-empty'; body.appendChild(empty); }
+    const what = ws.filter === 'check' && !ws.search && !ws.groupFilter
+      ? '✓ Nothing left to check.' : 'No lines match this view.';
+    empty.innerHTML = `${what} <button type="button" class="ghost" data-act="showall">Show all lines</button>`;
+  } else if (empty) {
+    empty.remove();
+  }
+  const viewing = document.getElementById('wsViewing');
+  if (viewing) {
+    viewing.classList.toggle('hidden', !ws.groupFilter);
+    if (ws.groupFilter) {
+      viewing.innerHTML = `<strong>Showing ${escapeHtml(ws.groupFilterLabel)}</strong><span>${ws.groupFilter.size} line${ws.groupFilter.size === 1 ? '' : 's'}</span><button type="button" class="ghost" data-act="showall">Show all lines</button>`;
+    }
+  }
+  document.querySelectorAll('#wsFilter button').forEach(btn => btn.classList.toggle('on', btn.dataset.filter === ws.filter));
 }
 
 function renderLineTable() {
   const body = document.getElementById('lineTableBody');
-  const showFiltered = document.getElementById('showFiltered').checked;
-  body.innerHTML = '';
+  if (!body) return;
+  // A different order tab is a different set of lines: drop anything that
+  // pointed at the previous tab's line numbers.
+  if (ws.orderIdx !== state.currentOrderIndex) {
+    ws.orderIdx = state.currentOrderIndex;
+    ws.groupFilter = null; ws.active = -1; ws.lastSel = -1;
+  }
+  if (ws.active >= state.lines.length) ws.active = -1;
+  if (ws.groupFilter) {
+    ws.groupFilter = new Set([...ws.groupFilter].filter(i => i < state.lines.length));
+    if (!ws.groupFilter.size) ws.groupFilter = null;
+  }
+  body.innerHTML = state.lines.map((line, i) => wsRowHtml(line, i)).join('');
+  const wrap = document.getElementById('wsLines');
+  if (wrap) wrap.classList.toggle('no-kit', !state.lines.some(l => { const s = (l.sku || '').toUpperCase(); return s === 'SFK' || s === 'FSFK'; }));
+  wsApplyVisibility();
+  refreshReExamineButton();
+  refreshApproveAllButton();
+  wsQueueChrome();
+}
 
-  state.lines.forEach((line, i) => {
-    if (line.isNonDoor && !showFiltered) return;
+// Re-draw a single line after an edit, keeping keyboard focus where it was.
+function wsRefreshRow(idx, focusField) {
+  const body = document.getElementById('lineTableBody');
+  const old = body && body.querySelector(`.ln[data-idx="${idx}"]`);
+  if (!old || !state.lines[idx]) { renderLineTable(); return; }
+  // If the cursor is sitting in another field of this line (Tab just moved
+  // it there), put it back in the same field after the redraw.
+  if (!focusField) {
+    const ae = document.activeElement;
+    if (ae && ae !== document.body && old.contains(ae) && ae.dataset && ae.dataset.f && ae.tagName !== 'SELECT') focusField = ae.dataset.f;
+    else if (ae && old.contains(ae) && ae.tagName === 'SELECT' && ws.keepSelectFocus) focusField = ae.dataset.f;
+  }
+  const tmp = document.createElement('div');
+  tmp.innerHTML = wsRowHtml(state.lines[idx], idx);
+  const fresh = tmp.firstElementChild;
+  old.replaceWith(fresh);
+  if (focusField) {
+    const f = fresh.querySelector(`[data-f="${focusField}"]`);
+    if (f) { f.focus({ preventScroll: true }); if (f.select && f.tagName === 'INPUT') f.select(); }
+  }
+  const wrap = document.getElementById('wsLines');
+  if (wrap) wrap.classList.toggle('no-kit', !state.lines.some(l => { const s = (l.sku || '').toUpperCase(); return s === 'SFK' || s === 'FSFK'; }));
+  wsApplyVisibility();
+  refreshApproveAllButton();
+  updateFlagSummary();
+}
 
-    const tr = document.createElement('tr');
-    if (state.flags.has(i)) tr.classList.add('flagged');
-    if (line.isNonDoor) tr.classList.add('filtered');
-    if (line.approved) tr.classList.add('approved');
-    if (state.selectedForReview && state.selectedForReview.has(i)) tr.classList.add('selected-for-review');
-    tr.dataset.idx = i;
+// A text field commits when the cursor leaves it. If it left because the
+// operator pressed the mouse on something (say the OK button on the same
+// line), redrawing right away would pull that button out from under the
+// click. So: wait for the click to land, then redraw. With the keyboard
+// (Tab / Enter) redraw on the next tick, once focus has settled.
+function wsRefreshRowSoon(idx) {
+  if (!ws.pending) ws.pending = new Set();
+  ws.pending.add(idx);
+  if (!ws.pointerDown) setTimeout(wsFlushPending, 0);
+}
+function wsFlushPending() {
+  if (!ws.pending || !ws.pending.size) return;
+  const list = [...ws.pending];
+  ws.pending.clear();
+  ws.keepSelectFocus = true;
+  list.forEach(i => wsRefreshRow(i));
+  ws.keepSelectFocus = false;
+  if (typeof renderOrderTabs === 'function') renderOrderTabs();
+}
 
-    const sku = (line.sku || '').toUpperCase();
-    const isFsfk = sku === 'FSFK';
-    const isSd = sku === 'SD';
-    const isSfk = sku === 'SFK';
-    const isNdr = sku === 'NDR';
-    const isSmb15 = sku === 'SMB15';
-    // Sample doors (SD), No Drill Doors (NDR), sample front kits (SFK/FSFK),
-    // and SMB15 (Bella 5-piece) all need door style + species + finish.
-    // Everything else is a "Part" with N/A placeholders, except for CB which
-    // has its own special handling.
-    const isPart = !isFsfk && !isSd && !isSfk && !isNdr && !isSmb15;
-    // CB (Color Block) is technically a Part SKU but it has a real species + finish
-    // associated with it, so we render those fields editable while keeping door
-    // style / finish process N/A. Other Parts (LIT, TKIT, DDU54, etc.) get the full
-    // N/A placeholder.
-    const isCb = sku === 'CB';
-
-    // Show "—" for door/species/finish/process on Part lines (those don't apply)
-    const partPlaceholder = '<span class="small" style="color:var(--muted)">N/A — Part</span>';
-
-    const flagReasons = state.flags.has(i) ? getFlagReasons(line) : [];
-    const reasonText = flagReasons.join(' · ');
-    // Build the source-location hint shown under the CHK badge so Beth knows
-    // exactly where to look in the original file. e.g. "Excel row 19" or
-    // "Image 2, line 4". Always shown if available, even on non-flagged rows.
-    const srcRef = (line.sourceRef || '').trim();
-    const srcHint = srcRef
-      ? `<div class="source-hint" title="Look here in your original file">📄 ${escapeHtml(srcRef)}</div>`
-      : '';
-    // Re-examined badge: shows if this line has been through a re-review pass
-    const reExamBadge = line.reExaminedNote
-      ? `<span class="re-examined-badge" title="Re-examined with operator note: ${escapeHtml(line.reExaminedNote)}">re-examined</span>`
-      : '';
-    // The # cell carries just the badge(s) and source hint. The reason text
-    // itself goes into a full-width row beneath the line (see flagRowHtml) so
-    // it's actually readable instead of being wrapped into a 30px column.
-    const flagBadge = flagReasons.length
-      ? `<span class="flag-badge" title="${escapeHtml(reasonText)}">CHK</span>${reExamBadge}${srcHint}`
-      : (reExamBadge ? reExamBadge + srcHint : srcHint);
-
-    const priceInfo = priceLine(line);
-    const priceCell = priceInfo.found
-      ? `<div style="text-align:right; padding:6px 4px;"><strong>${fmtMoney(priceInfo.extPrice)}</strong><br><span style="font-size:10px; color:var(--muted);">${fmtMoney(priceInfo.unitPrice)} ea</span></div>`
-      : (line.sku ? `<div style="text-align:right; padding:6px 4px; color:var(--warn); font-size:11px;">SKU not found</div>` : '<div style="padding:6px 4px; color:var(--muted);">—</div>');
-
-    // Which specific cells need a visual highlight?
-    const flagFields = state.flags.has(i) ? getFlagFields(line) : new Set();
-    const cellCls = (field) => flagFields.has(field) ? ' class="flag-cell"' : '';
-
-    const selectChecked = (state.selectedForReview && state.selectedForReview.has(i)) ? 'checked' : '';
-    // Inline approve button in the left column — appears only on flagged, not-yet-
-    // approved lines. This lets the operator approve WITHOUT scrolling right to the
-    // Controls column. The far-right approve button still exists as a fallback.
-    const inlineApprove = (flagReasons.length && !line.isNonDoor)
-      ? `<button class="inline-approve-btn" data-act="toggleApproved" title="Approve this line — clears the CHK flag">✓ OK</button>`
-      : '';
-    tr.innerHTML = `
-      <td style="text-align:center;"><input type="checkbox" class="line-select" data-idx="${i}" ${selectChecked} title="Select for re-examination" /></td>
-      <td>${i + 1}${flagBadge ? '<br>' + flagBadge : ''}${inlineApprove ? '<br>' + inlineApprove : ''}</td>
-      <td${cellCls('sku')}>${line.isNonDoor ? '—' : renderSkuSelect(line, i)}</td>
-      <td class="qty${flagFields.has('qty') ? ' flag-cell' : ''}"><input type="number" min="1" value="${line.qty}" data-f="qty" /></td>
-      <td><textarea data-f="itemText" rows="2" style="resize:vertical; min-height:36px;">${escapeHtml(line.itemText)}</textarea></td>
-      <td>${line.isNonDoor ? '—' : (isFsfk ? renderFrameTypeSelect(line, i) : '<span class="small" style="color:var(--muted)">—</span>')}</td>
-      <td${cellCls('doorStyle')}>${line.isNonDoor ? '—' : (isPart ? partPlaceholder : renderDoorStyleSelect(line, i, isFsfk))}</td>
-      <td${cellCls('species')}>${line.isNonDoor ? '—' : ((isPart && !isCb) ? partPlaceholder : renderSpeciesSelect(line, i))}</td>
-      <td${cellCls('finish')}>${line.isNonDoor ? '—' : ((isPart && !isCb) ? partPlaceholder : renderFinishSelect(line, i))}</td>
-      <td>${line.isNonDoor ? '—' : (isPart ? partPlaceholder : renderFinishProcessSelect(line, i))}</td>
-      <td>${line.isNonDoor ? '—' : ((isFsfk || isSfk) ? renderDrawerFrontSelect(line, i) : '<span class="small" style="color:var(--muted)">—</span>')}</td>
-      <td><textarea data-f="modifications" rows="2" style="resize:vertical; min-height:36px;">${escapeHtml(line.modifications)}</textarea></td>
-      <td>${priceCell}</td>
-      <td class="controls">
-        <button class="approve-btn ${line.approved ? 'approved' : ''}" title="${line.approved ? 'Click to un-approve and re-enable checks' : 'Approve this line — clears the CHK flag'}" data-act="toggleApproved">${line.approved ? '✓' : '✓'}</button>
-        <button title="${line.isNonDoor ? 'Restore line' : 'Skip this line entirely'}" data-act="toggleNonDoor">${line.isNonDoor ? '↩' : '⊘'}</button>
-        <button title="Delete line" data-act="delete">×</button>
-      </td>
-    `;
-    body.appendChild(tr);
-    if (flagReasons.length) {
-      body.insertAdjacentHTML('beforeend', flagRowHtml(i, reasonText, srcRef));
-    }
-  });
-
-  // wire up inputs
-  body.querySelectorAll('input[data-f], select[data-f], textarea[data-f]').forEach(inp => {
-    inp.addEventListener('change', onLineFieldChange);
-    inp.addEventListener('input', onLineFieldChange);
-  });
-  // Text inputs only fire 'change' on blur. Let Enter commit the SKU field
-  // too, so typing "SFK" + Enter takes effect without having to click away.
-  body.querySelectorAll('input[data-f="sku"]').forEach(inp => {
-    inp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); inp.blur(); }
+/* ---------- grouped checks + live split preview ---------- */
+function wsQueueChrome() {
+  if (ws.chromeQueued) return;
+  ws.chromeQueued = true;
+  const run = () => { ws.chromeQueued = false; wsRenderGroups(); wsRenderRail(); wsSyncBarHeight(); };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run); else setTimeout(run, 0);
+}
+function wsComputeGroups() {
+  const map = new Map();
+  wsCheckIndices().forEach(i => {
+    const reasons = wsReasons(i);
+    const keys = reasons.map(wsReasonKey);
+    keys.forEach(key => {
+      if (!map.has(key)) map.set(key, { key, all: [], sole: [] });
+      const g = map.get(key);
+      if (!g.all.includes(i)) g.all.push(i);
     });
+    if (new Set(keys).size === 1) map.get(keys[0]).sole.push(i);
   });
-  body.querySelectorAll('button[data-act]').forEach(btn => {
-    btn.addEventListener('click', onLineAction);
-  });
-  // Sync the "Re-examine Selected" button visibility with current selection.
-  // Safe to call here because the button exists in the static HTML.
-  if (typeof refreshReExamineButton === 'function') refreshReExamineButton();
-  if (typeof refreshApproveAllButton === 'function') refreshApproveAllButton();
+  // A banner earns its place when one click clears real work: at least two
+  // lines whose only check is this one.
+  return [...map.values()].filter(g => g.all.length >= 3 && g.sole.length >= 2).sort((a, b) => b.all.length - a.all.length);
+}
+function wsRenderGroups() {
+  const el = document.getElementById('wsGroups');
+  if (!el) return;
+  const groups = wsComputeGroups();
+  ws.groups = groups;
+  el.innerHTML = groups.map((g, gi) => {
+    const others = g.all.length - g.sole.length;
+    const btn = g.sole.length
+      ? `<button type="button" class="ok" data-grp="${gi}" data-gact="approve">✓ Approve ${g.sole.length === g.all.length ? 'all ' + g.sole.length : g.sole.length}</button>` : '';
+    const note = others ? `<span class="note">${others} of them also ha${others === 1 ? 's' : 've'} another check and stay${others === 1 ? 's' : ''} in the list</span>` : '';
+    return `<div class="grp"><span class="cnt">${g.all.length} LINES</span><span class="txt">${escapeHtml(wsReasonLabel(g.key))}</span>${note}<button type="button" class="ghost" data-grp="${gi}" data-gact="show">Show these</button>${btn}</div>`;
+  }).join('');
 }
 
-function renderFinishProcessSelect(line, i) {
-  const current = (line.finishProcess || '').trim();
-  const options = FINISH_PROCESS_OPTIONS.map(p =>
-    `<option value="${p.code}" ${p.code === current ? 'selected' : ''}>${p.label}</option>`
-  ).join('');
-  return `<select data-f="finishProcess">${options}</select>`;
+function wsGroupLabel(g) {
+  if (g.skuType === 'PART') {
+    const skus = [...new Set(g.lines.map(l => l.sku).filter(Boolean))];
+    const bucket = g.partBucket === 'paint' ? 'Parts (Paint)' : g.partBucket === 'stain' ? 'Parts (Stain)'
+      : g.partBucket === 'ddu' ? 'Door Display Units' : 'Parts';
+    return `${bucket} · ${skus.join(', ')}`;
+  }
+  const bits = [g.skuType === 'SD-CB' ? 'Color Blocks' : g.skuType];
+  if (g.isolatedDoorStyle) bits.push(g.isolatedDoorStyle);
+  bits.push(g.species || 'no species', g.finishCategory || 'no finish');
+  const glaze = [g.glazeTechnique, g.glazeColor].filter(Boolean).join(' ');
+  if (glaze) bits.push('Glaze: ' + glaze);
+  if (g.finishProcess) bits.push(g.finishProcess);
+  if (g.drawerFrontType) bits.push(g.drawerFrontType + ' DF');
+  return bits.join(' · ');
 }
-
-// SFK and FSFK split by drawer front type — Slab vs 5PC. Default to Slab when
-// the dealer didn't specify (per business rule).
-function renderDrawerFrontSelect(line, i) {
-  const current = (line.drawerFrontType || 'Slab');
-  const options = [
-    { code: 'Slab', label: 'Slab' },
-    { code: '5PC', label: '5PC (5-Piece)' }
-  ].map(p => `<option value="${p.code}" ${p.code === current ? 'selected' : ''}>${p.label}</option>`).join('');
-  return `<select data-f="drawerFrontType">${options}</select>`;
-}
-
-function renderSkuSelect(line, i) {
-  // SKU is a free-text input with autocomplete suggestions.
-  // Common values: SD, SFK, FSFK, plus the known part SKUs.
-  const sku = (line.sku || '').toUpperCase();
-  const datalistId = `skuList_${i}`;
-  const suggestions = ['SD', 'SFK', 'NDR', 'FSFK', 'SMB15', ...NON_DOOR_SKUS];
-  const options = suggestions.map(s => `<option value="${s}">`).join('');
-  return `<input type="text" data-f="sku" value="${escapeHtml(sku)}" list="${datalistId}" style="text-transform:uppercase;" />
-    <datalist id="${datalistId}">${options}</datalist>`;
-}
-
-function renderFrameTypeSelect(line, i) {
-  const current = (line.fsfkFrameType || '').toUpperCase();
-  const options = FSFK_FRAME_TYPES.map(f =>
-    `<option value="${f.code}" ${f.code === current ? 'selected' : ''}>${f.label}</option>`
-  ).join('');
-  return `<select data-f="fsfkFrameType">
-    <option value="">— pick —</option>
-    ${options}
-  </select>`;
-}
-
-function renderDoorStyleSelect(line, i, isFsfk) {
-  // FSFK lines only get Elite door styles; SD lines get the full list.
-  const validStyles = isFsfk ? ELITE_DOOR_STYLES : DOOR_STYLES;
-  const options = validStyles.map(s =>
-    `<option value="${s}" ${s === line.doorStyle ? 'selected' : ''}>${s}</option>`
-  ).join('');
-  const missing = line.doorStyle && !validStyles.includes(line.doorStyle);
-  const currentVariant = (line.doorStyleVariant || '').toUpperCase();
-  const variantOpts = DOOR_STYLE_VARIANT_OPTIONS.map(v =>
-    `<option value="${v.code}" ${v.code === currentVariant ? 'selected' : ''}>${v.label}</option>`
-  ).join('');
-  return `<select data-f="doorStyle">
-    <option value="">— pick —</option>
-    ${options}
-    ${missing ? `<option value="${escapeHtml(line.doorStyle)}" selected>${escapeHtml(line.doorStyle)} (unknown)</option>` : ''}
-  </select>
-  <select data-f="doorStyleVariant" style="font-size:11px; margin-top:2px;">${variantOpts}</select>`;
-}
-
-function renderSpeciesSelect(line, i) {
-  const options = SPECIES.map(s =>
-    `<option value="${s.value}" ${s.value === line.species ? 'selected' : ''}>${s.label}</option>`
-  ).join('');
-  return `<select data-f="species">
-    <option value="">— pick —</option>
-    ${options}
-  </select>`;
-}
-
-function renderFinishSelect(line, i) {
-  // compact: show finishName dropdown grouped by type, plus inline glaze
-  const allFinishes = [
-    { group: "Stain", items: STAIN_FINISHES },
-    { group: "Paint", items: PAINT_FINISHES },
-    { group: "Translucent Paint", items: TRANSLUCENT_FINISHES }
-  ];
-  let options = '<option value="">— pick —</option>';
-  allFinishes.forEach(g => {
-    options += `<optgroup label="${g.group}">`;
-    g.items.forEach(f => {
-      const val = `${g.group}|${f}`;
-      const current = `${line.finishType}|${line.finishName}`;
-      options += `<option value="${val}" ${val === current ? 'selected' : ''}>${f}</option>`;
+// Runs the real splitter on the current lines. Read-only: the result is only
+// displayed. Generate still does its own checks and its own split.
+function wsRenderRail() {
+  const rail = document.getElementById('wsRail');
+  if (!rail) return;
+  let groups = null;
+  try {
+    const active = state.lines.filter(l => !l.isNonDoor);
+    groups = active.length ? splitOrders(active) : [];
+  } catch (e) { console.warn('[split preview]', e); }
+  ws.preview = groups;
+  const dest = new Map();
+  let html = '';
+  let total = 0;
+  if (groups) {
+    groups.forEach((g, gi) => {
+      const all = [...(g.lines || []), ...(g.cbLines || [])];
+      const idxs = all.map(l => state.lines.indexOf(l)).filter(i => i >= 0);
+      idxs.forEach(i => dest.set(i, gi + 1));
+      g._idxs = idxs;
+      const pcs = all.reduce((s, l) => s + (parseInt(l.qty, 10) || 1), 0);
+      let sum = 0;
+      all.forEach(l => { const p = priceLine(l); if (p.found) sum += p.extPrice; });
+      total += sum;
+      const checks = idxs.filter(wsNeedsCheck).length;
+      const cb = (g.cbLines || []).length && g.skuType !== 'SD-CB' ? ` · +${g.cbLines.length} CB` : '';
+      const on = ws.groupFilter && ws.groupFilterLabel === `split order ${gi + 1}` ? ' on' : '';
+      html += `<button type="button" class="rail-item${on}" data-rail="${gi}"><span class="num">${gi + 1}</span><span class="ttl">${escapeHtml(wsGroupLabel(g))}</span><span class="meta">${all.length} line${all.length === 1 ? '' : 's'} · ${pcs} pc${pcs === 1 ? '' : 's'}${cb} · ${fmtMoney(sum)}${checks ? ` · <span class="w">${checks} to check</span>` : ''}</span></button>`;
     });
-    options += `</optgroup>`;
+  }
+  const n = groups ? groups.length : 0;
+  const shut = rail.classList.contains('shut');
+  rail.innerHTML = `<div class="rail-head"><span class="n">${groups ? n : '–'}</span><span class="lbl">split order${n === 1 ? '' : 's'} right now</span><button type="button" class="rail-toggle" data-rail-toggle>${shut ? 'Show ▾' : 'Hide ▴'}</button></div>
+    <div class="rail-list">${html || '<div style="padding:8px; font-size:12px; color:var(--muted);">No active lines yet.</div>'}</div>
+    <div class="rail-foot">Updates as you edit. Click an order to see only its lines.<br><strong>${fmtMoney(total) || '$0'}</strong> list total</div>`;
+  // The "Ord" pill on every line: which split order it lands on.
+  document.querySelectorAll('#lineTableBody .ln').forEach(el => {
+    const i = +el.dataset.idx;
+    const cell = el.querySelector('.c-dest');
+    if (!cell) return;
+    const d = dest.get(i);
+    cell.innerHTML = d ? `<span data-act="showorder" data-order="${d - 1}" title="Lands on split order ${d} — click to see that order's lines">${d}</span>` : '';
   });
-
-  const glazeOpts = GLAZE_COLORS.map(g =>
-    `<option value="${g}" ${g === line.glazeColor ? 'selected' : ''}>${g}</option>`
-  ).join('');
-  const techOpts = GLAZE_TECHNIQUES.map(t =>
-    `<option value="${t}" ${t === line.glazeTechnique ? 'selected' : ''}>${t}</option>`
-  ).join('');
-
-  return `
-    <select data-f="finish">${options}</select>
-    <div style="display:flex; gap:2px; margin-top:2px;">
-      <select data-f="glazeColor" style="font-size:11px"><option value="">No Glaze</option>${glazeOpts}</select>
-      <select data-f="glazeTechnique" style="font-size:11px"><option value="">—</option>${techOpts}</select>
-    </div>
-  `;
+}
+function wsSyncBarHeight() {
+  const bar = document.getElementById('wsBar');
+  if (bar) document.documentElement.style.setProperty('--ws-bar-h', bar.offsetHeight + 'px');
 }
 
-function onLineFieldChange(e) {
-  const tr = e.target.closest('tr');
-  const idx = +tr.dataset.idx;
+/* ---------- undo toast ---------- */
+function wsPushUndo(label) {
+  ws.undo = {
+    label,
+    order: state.currentOrderIndex,
+    lines: JSON.parse(JSON.stringify(state.lines)),
+    flags: [...state.flags],
+    sel: [...state.selectedForReview],
+    orig: state.originalLines ? state.originalLines.slice() : null,
+  };
+}
+function wsToast(msg, withUndo) {
+  const t = document.getElementById('wsToast');
+  if (!t) return;
+  document.getElementById('wsToastMsg').textContent = msg;
+  document.getElementById('wsToastUndo').style.display = withUndo ? '' : 'none';
+  t.classList.remove('hidden');
+  clearTimeout(ws.toastTimer);
+  ws.toastTimer = setTimeout(() => t.classList.add('hidden'), withUndo ? 9000 : 3500);
+}
+function wsDoUndo() {
+  const u = ws.undo;
+  document.getElementById('wsToast').classList.add('hidden');
+  if (!u || u.order !== state.currentOrderIndex) return;
+  // Mutate in place: state.lines / flags are the active order's own objects.
+  state.lines.splice(0, state.lines.length, ...u.lines);
+  state.flags.clear(); u.flags.forEach(i => state.flags.add(i));
+  state.selectedForReview.clear(); u.sel.forEach(i => state.selectedForReview.add(i));
+  if (u.orig && state.originalLines) state.originalLines.splice(0, state.originalLines.length, ...u.orig);
+  ws.undo = null;
+  renderLineTable();
+  updateFlagSummary();
+  if (typeof renderOrderTabs === 'function') renderOrderTabs();
+}
+
+/* ---------- editing ---------- */
+// Applies one field edit to one line. This is the same logic the table has
+// always run on a field change (SKU hand-off between door / CB / Part,
+// rift normalization on Atlantis / Aruba / Salem), followed by a re-check
+// of the line through getFlagReasons.
+function applyLineField(idx, field, rawValue) {
   const line = state.lines[idx];
-  const field = e.target.dataset.f;
+  if (!line) return false;
 
   if (field === 'finish') {
-    const v = e.target.value;
+    const v = rawValue;
     if (v) {
       const [type, name] = v.split('|');
       line.finishType = type;
@@ -4388,28 +4861,10 @@ function onLineFieldChange(e) {
       line.finishName = '';
     }
   } else if (field === 'qty') {
-    line.qty = parseInt(e.target.value, 10) || 1;
-    // Refresh just the price cell for this row
-    const priceTd = tr.children[10];  // Ext List $ column index
-    if (priceTd) {
-      const p = priceLine(line);
-      priceTd.innerHTML = p.found
-        ? `<div style="text-align:right; padding:6px 4px;"><strong>${fmtMoney(p.extPrice)}</strong><br><span style="font-size:10px; color:var(--muted);">${fmtMoney(p.unitPrice)} ea</span></div>`
-        : (line.sku ? `<div style="text-align:right; padding:6px 4px; color:var(--warn); font-size:11px;">SKU not found</div>` : '<div style="padding:6px 4px; color:var(--muted);">—</div>');
-    }
+    line.qty = parseInt(rawValue, 10) || 1;
   } else if (field === 'sku') {
-    // SKU is a free-text input, and this handler is bound to BOTH 'input'
-    // (every keystroke) and 'change' (commit on Tab/Enter/blur). Processing on
-    // 'input' caused two bugs: (1) renderLineTable() below rebuilt the table
-    // on every keystroke, destroying the field mid-typing so only one letter
-    // could be entered at a time; and (2) partial values like "S" (on the
-    // way to "SFK") were classified as a generic Part and wiped the line's
-    // door style / species / finish before the operator finished typing.
-    // So: ignore keystrokes entirely and act only on the committed value.
-    if (e.type === 'input') return;
-
-    const committed = (e.target.value || '').toUpperCase().trim();
-    if (committed === (line.sku || '').toUpperCase()) return;  // no-op
+    const committed = (rawValue || '').toUpperCase().trim();
+    if (committed === (line.sku || '').toUpperCase()) return false;  // no-op
     line.sku = committed;
     const isFsfkNow = line.sku === 'FSFK';
     const isSdNow = line.sku === 'SD';
@@ -4424,11 +4879,7 @@ function onLineFieldChange(e) {
     // "SKU not found" so the operator sees it and can fix the SKU.
     const isRecognizedPart = !isDoorSkuNow && !isCbNow &&
       (NON_DOOR_SKUS.includes(line.sku) || lookupPrice(line.sku) !== null);
-    const isPartNow = isRecognizedPart;
-    // Remember whether the field still had focus (Enter-key commit) so we
-    // can hand focus back after the re-render instead of dropping it.
-    const hadFocus = document.activeElement === e.target;
-    if (isPartNow) {
+    if (isRecognizedPart) {
       // Generic Parts (LIT, TKIT, etc.) — clear all door/finish fields
       line.doorStyle = '';
       line.species = '';
@@ -4464,137 +4915,415 @@ function onLineFieldChange(e) {
       }
     }
     // (Unrecognized SKU: fall through with fields intact.)
-
-    // Full re-render needed since column visibility changes
-    renderLineTable();
-    updateFlagSummary();
-    // Hand focus back to the same row's SKU field if the operator committed
-    // with Enter (still focused) — so a Tab-through workflow isn't broken.
-    if (hadFocus) {
-      const again = document.querySelector(`#lineTableBody tr[data-idx="${idx}"] input[data-f="sku"]`);
-      if (again) { again.focus(); again.select(); }
-    }
-    return;
   } else {
-    line[field] = e.target.value;
+    line[field] = rawValue;
   }
 
-  // Re-apply rift normalization in case door style or species was just edited
-  // into a state that needs correction (e.g., user picked Atlantis with Rift White Oak).
-  const riftNormSet = new Set(RIFT_NORMALIZE_DOOR_STYLES.map(s => s.toLowerCase()));
-  if (riftNormSet.has((line.doorStyle || '').trim().toLowerCase()) && line.species) {
-    const lower = line.species.trim().toLowerCase();
-    let corrected = null;
-    if (lower === 'rift white oak' || lower === 'rift cut white oak') corrected = 'White Oak';
-    else if (lower === 'rift red oak' || lower === 'rift cut red oak') corrected = 'Oak';
-    if (corrected && line.species !== corrected) {
-      line.species = corrected;
-      const speciesSelect = tr.querySelector('select[data-f="species"]');
-      if (speciesSelect) speciesSelect.value = corrected;
+  if (field !== 'sku') {
+    // Re-apply rift normalization in case door style or species was just edited
+    // into a state that needs correction (e.g., user picked Atlantis with Rift White Oak).
+    const riftNormSet = new Set(RIFT_NORMALIZE_DOOR_STYLES.map(s => s.toLowerCase()));
+    if (riftNormSet.has((line.doorStyle || '').trim().toLowerCase()) && line.species) {
+      const lower = line.species.trim().toLowerCase();
+      let corrected = null;
+      if (lower === 'rift white oak' || lower === 'rift cut white oak') corrected = 'White Oak';
+      else if (lower === 'rift red oak' || lower === 'rift cut red oak') corrected = 'Oak';
+      if (corrected && line.species !== corrected) line.species = corrected;
     }
   }
 
-  // re-evaluate flag for this row. Use getFlagReasons as the single source of
-  // truth — it handles SD/SFK/NDR/SMB15/FSFK AND CB validation correctly, so
-  // we don't have to maintain duplicate logic here.
-  const wasFlagged = state.flags.has(idx);
+  // Re-evaluate the flag for this line. getFlagReasons is the single source of
+  // truth — it handles SD/SFK/NDR/SMB15/FSFK AND CB validation.
   const reasons = !line.isNonDoor && !line.approved ? getFlagReasons(line) : [];
-  const nowFlag = reasons.length > 0;
-  if (nowFlag) state.flags.add(idx); else state.flags.delete(idx);
+  if (reasons.length > 0) state.flags.add(idx); else state.flags.delete(idx);
+  return true;
+}
 
-  // Always refresh the per-cell highlights — even if the row stays flagged,
-  // a fix to one field may have cleared THAT specific field's highlight while
-  // others remain. This is what makes the visual feedback feel responsive:
-  // pick a valid value → orange goes away from that cell immediately.
-  const flagFields = nowFlag ? getFlagFields(line) : new Set();
-  const fieldToCellIndex = { sku: 2, qty: 3, doorStyle: 6, species: 7, finish: 8 };
-  for (const [field, ci] of Object.entries(fieldToCellIndex)) {
-    const td = tr.children[ci];
-    if (!td) continue;
-    if (flagFields.has(field)) td.classList.add('flag-cell');
-    else td.classList.remove('flag-cell');
+function wsToggleApproved(idx) {
+  const l = state.lines[idx];
+  if (!l) return;
+  l.approved = !l.approved;
+  if (l.approved) {
+    state.flags.delete(idx);
+  } else {
+    // Approval removed: re-run the checks for this line.
+    const reasons = getFlagReasons(l);
+    if (reasons.length > 0 || l.confidence === 'low') state.flags.add(idx);
   }
+}
+// Removing a line shifts every later line up by one; the check flags, the
+// selection and the extraction snapshot used by the Review Report move with it.
+function wsShiftSet(set, removed) {
+  const next = [...set].filter(i => i !== removed).map(i => (i > removed ? i - 1 : i));
+  set.clear();
+  next.forEach(i => set.add(i));
+}
+function wsDeleteLine(idx) {
+  wsPushUndo('delete');
+  state.lines.splice(idx, 1);
+  wsShiftSet(state.flags, idx);
+  wsShiftSet(state.selectedForReview, idx);
+  if (state.originalLines && idx < state.originalLines.length) state.originalLines.splice(idx, 1);
+  if (ws.active === idx) ws.active = -1; else if (ws.active > idx) ws.active--;
+  ws.groupFilter = null;
+  renderLineTable();
+  updateFlagSummary();
+  if (typeof renderOrderTabs === 'function') renderOrderTabs();
+  wsToast(`Line ${idx + 1} deleted`, true);
+}
 
-  if (wasFlagged !== nowFlag || nowFlag) {
-    tr.classList.toggle('flagged', nowFlag);
-    // Column 1 is the re-examine checkbox; the line-number cell is column 2.
-    // (This previously targeted td:first-child and clobbered the checkbox.)
-    const cell = tr.querySelector('td:nth-child(2)');
-    const reasons = nowFlag ? getFlagReasons(line) : [];
-    const reasonText = reasons.join(' · ');
-    const srcRef = (line.sourceRef || '').trim();
-    const srcHint = srcRef
-      ? `<div class="source-hint" title="Look here in your original file">📄 ${escapeHtml(srcRef)}</div>`
-      : '';
-    const reExamBadge = line.reExaminedNote
-      ? `<span class="re-examined-badge" title="Re-examined with operator note: ${escapeHtml(line.reExaminedNote)}">re-examined</span>`
-      : '';
-    const badge = nowFlag
-      ? `<span class="flag-badge" title="${escapeHtml(reasonText)}">CHK</span>${reExamBadge}${srcHint}`
-      : (reExamBadge ? reExamBadge + srcHint : srcHint);
-    if (cell) cell.innerHTML = `${idx + 1}${badge ? '<br>' + badge : ''}`;
-
-    // Keep the full-width reason row in sync: update it, add it, or remove it.
-    const existing = tr.nextElementSibling;
-    const hasFlagRow = existing && existing.classList && existing.classList.contains('flag-row');
-    if (nowFlag) {
-      const html = flagRowHtml(idx, reasonText, srcRef);
-      if (hasFlagRow) existing.outerHTML = html;
-      else tr.insertAdjacentHTML('afterend', html);
-    } else if (hasFlagRow) {
-      existing.remove();
-    }
-    updateFlagSummary();
+function wsSetActive(idx, scroll) {
+  if (ws.active === idx && !scroll) return;
+  const body = document.getElementById('lineTableBody');
+  const prev = body.querySelector('.ln.active');
+  if (prev) prev.classList.remove('active');
+  ws.active = idx;
+  const el = body.querySelector(`.ln[data-idx="${idx}"]`);
+  if (el) {
+    el.classList.add('active');
+    if (scroll) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+}
+function wsGotoCheck(dir) {
+  const list = wsCheckIndices().filter(wsRowVisible);
+  if (!list.length) { wsToast(wsCheckIndices().length ? 'No checks in this view' : 'Nothing left to check', false); return; }
+  let target;
+  if (dir > 0) target = list.find(i => i > ws.active);
+  else target = [...list].reverse().find(i => i < ws.active);
+  if (target === undefined) target = dir > 0 ? list[0] : list[list.length - 1];
+  wsSetActive(target, true);
+}
+function wsApproveAndAdvance(idx) {
+  wsToggleApproved(idx);
+  wsRefreshRow(idx);
+  if (typeof renderOrderTabs === 'function') renderOrderTabs();
+  const list = wsCheckIndices().filter(wsRowVisible);
+  if (list.length) {
+    const next = list.find(i => i > idx);
+    wsSetActive(next === undefined ? list[0] : next, true);
   }
 }
 
-function onLineAction(e) {
-  const tr = e.target.closest('tr');
-  const idx = +tr.dataset.idx;
-  const act = e.target.dataset.act;
-  if (act === 'delete') {
-    if (!confirm('Delete this line?')) return;
-    state.lines.splice(idx, 1);
-    // rebuild flags by index (easier to just re-flag all)
-    state.flags.clear();
-    state.lines.forEach((l, i) => {
-      if (l.isNonDoor) return;
-      if (l.approved) return;
-      const sku = (l.sku || '').toUpperCase();
-      const isPart = sku && sku !== 'SD' && sku !== 'SFK' && sku !== 'NDR' && sku !== 'SMB15' && sku !== 'FSFK';
-      if (!sku) state.flags.add(i);
-      if (!isPart && (!l.species || !l.finishName)) state.flags.add(i);
-      if (!isPart && !isValidDoorStyleForSku(l.sku, l.doorStyle)) state.flags.add(i);
-      if (!isPart) {
-        const finishCat = inferFinishCategoryFromLine(l);
-        if (validateDoorSpeciesFinish(l.doorStyle, l.species, finishCat, l.finishName)) state.flags.add(i);
+/* ---------- events: one set of listeners on the list ---------- */
+(function wsWire() {
+  const body = document.getElementById('lineTableBody');
+
+  body.addEventListener('pointerdown', (e) => {
+    ws.mouseSelect = e.target.tagName === 'SELECT' ? e.target : null;
+  });
+  body.addEventListener('focusin', (e) => {
+    const row = e.target.closest('.ln');
+    if (row) wsSetActive(+row.dataset.idx, false);
+  });
+
+  // Typing: keep the data current without redrawing, so the cursor never jumps.
+  body.addEventListener('input', (e) => {
+    const f = e.target.dataset && e.target.dataset.f;
+    const row = e.target.closest('.ln');
+    if (!f || !row || e.target.tagName === 'SELECT') return;
+    const idx = +row.dataset.idx;
+    const line = state.lines[idx];
+    if (!line) return;
+    // SKU acts only on the committed value (Enter / Tab / click away): a half-
+    // typed "S" on the way to "SFK" must never be read as a Part.
+    if (f === 'sku') return;
+    if (f === 'qty') {
+      line.qty = parseInt(e.target.value, 10) || 1;
+      const p = wsPriceHtml(line);
+      const cell = row.querySelector('.c-price');
+      if (cell) { cell.className = 'c-price' + p.cls; cell.innerHTML = p.html; }
+    } else {
+      line[f] = e.target.value;
+    }
+  });
+
+  body.addEventListener('change', (e) => {
+    const t = e.target;
+    const row = t.closest('.ln');
+    if (!row) return;
+    const idx = +row.dataset.idx;
+    if (t.classList.contains('line-select')) return;   // handled on click (shift ranges)
+    const f = t.dataset.f;
+    if (!f) return;
+    const changed = applyLineField(idx, f, t.value);
+    if (!changed && f === 'sku') { t.value = (state.lines[idx].sku || '').toUpperCase(); return; }
+    if (t.tagName === 'SELECT') {
+      // Picked with the mouse: let go of the dropdown, so a stray keystroke
+      // afterwards can't type-ahead to a different value. Picked with the
+      // keyboard: keep the cursor there.
+      const byMouse = ws.mouseSelect === t;
+      ws.mouseSelect = null;
+      wsRefreshRow(idx, byMouse ? null : f);
+      if (byMouse && document.activeElement && document.activeElement.tagName === 'SELECT') document.activeElement.blur();
+      if (typeof renderOrderTabs === 'function') renderOrderTabs();
+    } else {
+      wsRefreshRowSoon(idx);
+    }
+  });
+
+  body.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (e.key === 'Enter' && t.tagName === 'INPUT' && t.dataset.f) {
+      // Enter commits a text field. Fire the change ourselves if the value moved.
+      e.preventDefault();
+      t.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (e.key === 'Escape' && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) {
+      t.blur();
+    }
+    if (t.tagName === 'SELECT') ws.mouseSelect = null;
+  });
+
+  body.addEventListener('click', (e) => {
+    const t = e.target;
+    const row = t.closest('.ln');
+
+    if (t.classList.contains('line-select')) {
+      const idx = +t.dataset.idx;
+      const on = t.checked;
+      let range = [idx];
+      if (e.shiftKey && ws.lastSel >= 0 && ws.lastSel !== idx) {
+        const a = Math.min(ws.lastSel, idx), z = Math.max(ws.lastSel, idx);
+        range = [];
+        for (let i = a; i <= z; i++) if (wsRowVisible(i)) range.push(i);
       }
+      range.forEach(i => { if (on) state.selectedForReview.add(i); else state.selectedForReview.delete(i); });
+      ws.lastSel = idx;
+      range.forEach(i => {
+        const el = body.querySelector(`.ln[data-idx="${i}"]`);
+        if (!el) return;
+        el.classList.toggle('sel', on);
+        const cb = el.querySelector('.line-select');
+        if (cb) cb.checked = on;
+      });
+      refreshReExamineButton();
+      return;
+    }
+
+    const actEl = t.closest('[data-act]');
+    if (!actEl) return;
+    const act = actEl.dataset.act;
+    if (act === 'showall') {
+      ws.filter = 'all'; ws.search = ''; ws.groupFilter = null;
+      const s = document.getElementById('wsSearch'); if (s) s.value = '';
+      wsApplyVisibility(); wsQueueChrome();
+      return;
+    }
+    if (!row) return;
+    const idx = +row.dataset.idx;
+    if (act === 'approve') {
+      if (wsNeedsCheck(idx)) wsApproveAndAdvance(idx);
+      else { wsToggleApproved(idx); wsRefreshRow(idx); if (typeof renderOrderTabs === 'function') renderOrderTabs(); }
+    } else if (act === 'skip') {
+      state.lines[idx].isNonDoor = !state.lines[idx].isNonDoor;
+      wsRefreshRow(idx);
+    } else if (act === 'delete') {
+      wsDeleteLine(idx);
+    } else if (act === 'fix') {
+      applyLineField(idx, actEl.dataset.field, actEl.dataset.value);
+      wsRefreshRow(idx);
+      if (typeof renderOrderTabs === 'function') renderOrderTabs();
+    } else if (act === 'showorder') {
+      wsShowSplitOrder(+actEl.dataset.order);
+    } else if (act === 'edittext') {
+      const line = state.lines[idx];
+      const ta = document.createElement('textarea');
+      ta.dataset.f = 'itemText';
+      ta.rows = 2;
+      ta.value = line.itemText || '';
+      ta.setAttribute('aria-label', 'Item text');
+      actEl.replaceWith(ta);
+      ta.focus();
+      ta.addEventListener('blur', () => { applyLineField(idx, 'itemText', ta.value); wsRefreshRowSoon(idx); }, { once: true });
+    }
+  });
+
+  // Filter, search, bar buttons
+  document.getElementById('wsFilter').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-filter]');
+    if (!btn) return;
+    ws.filter = btn.dataset.filter;
+    wsApplyVisibility();
+  });
+  document.getElementById('wsSearch').addEventListener('input', (e) => {
+    ws.search = e.target.value.trim().toLowerCase();
+    wsApplyVisibility();
+  });
+  document.getElementById('nextFlagBtn').addEventListener('click', () => wsGotoCheck(1));
+  document.getElementById('wsToastUndo').addEventListener('click', wsDoUndo);
+  document.getElementById('reviewStartOverBtn').addEventListener('click', () => document.getElementById('startOverBtn').click());
+  document.getElementById('wsViewing').addEventListener('click', (e) => {
+    if (e.target.closest('[data-act="showall"]')) { ws.groupFilter = null; wsApplyVisibility(); wsQueueChrome(); }
+  });
+
+  // Header strip: click (or Enter) to open / close the editable header
+  const strip = document.getElementById('hdrStrip');
+  const toggleHdr = () => { document.getElementById('hdrPanel').classList.toggle('hidden'); updateHeaderStrip(); };
+  strip.addEventListener('click', toggleHdr);
+  strip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleHdr(); } });
+
+  // Grouped checks
+  document.getElementById('wsGroups').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-grp]');
+    if (!btn || !ws.groups) return;
+    const g = ws.groups[+btn.dataset.grp];
+    if (!g) return;
+    if (btn.dataset.gact === 'show') {
+      ws.groupFilter = new Set(g.all);
+      ws.groupFilterLabel = `“${wsReasonLabel(g.key)}”`;
+      ws.filter = 'all';
+      wsApplyVisibility(); wsQueueChrome();
+    } else {
+      wsPushUndo('approve group');
+      g.sole.forEach(i => { state.lines[i].approved = true; state.flags.delete(i); });
+      ws.groupFilter = null;
+      renderLineTable();
+      updateFlagSummary();
+      if (typeof renderOrderTabs === 'function') renderOrderTabs();
+      wsToast(`Approved ${g.sole.length} line${g.sole.length === 1 ? '' : 's'}`, true);
+    }
+  });
+
+  // Live split rail
+  document.getElementById('wsRail').addEventListener('click', (e) => {
+    if (e.target.closest('[data-rail-toggle]')) {
+      document.getElementById('wsRail').classList.toggle('shut');
+      wsRenderRail();
+      return;
+    }
+    const item = e.target.closest('[data-rail]');
+    if (item) wsShowSplitOrder(+item.dataset.rail);
+  });
+
+  // Bulk bar
+  const fillBulk = () => {
+    document.getElementById('skuDatalist').innerHTML =
+      ['SD', 'SFK', 'NDR', 'FSFK', 'SMB15', ...NON_DOOR_SKUS].map(s => `<option value="${escapeHtml(s)}">`).join('');
+    const all = [...new Set([...DOOR_STYLES, ...ELITE_DOOR_STYLES])];
+    document.getElementById('bulkDoor').innerHTML = '<option value="">Set door style…</option>' + all.map(s => wsOpt(s, s, false)).join('');
+    document.getElementById('bulkSpecies').innerHTML = '<option value="">Set species…</option>' + SPECIES.map(s => wsOpt(s.value, s.label, false)).join('');
+    document.getElementById('bulkFinish').innerHTML = '<option value="">Set finish…</option>' +
+      [['Stain', STAIN_FINISHES], ['Paint', PAINT_FINISHES], ['Translucent Paint', TRANSLUCENT_FINISHES]]
+        .map(([g, items]) => `<optgroup label="${g}">${items.map(f => wsOpt(`${g}|${f}`, f, false)).join('')}</optgroup>`).join('');
+  };
+  fillBulk();
+  const bulkApply = (field, value, label) => {
+    const picked = [...state.selectedForReview].filter(i => state.lines[i] && !state.lines[i].isNonDoor).sort((a, b) => a - b);
+    if (!picked.length) return;
+    wsPushUndo('bulk edit');
+    let done = 0, skipped = 0;
+    picked.forEach(i => {
+      const k = wsKind(state.lines[i]);
+      let ok;
+      if (field === 'doorStyle') {
+        // Same lists the per-line dropdown offers: Elite styles on FSFK only.
+        ok = !k.isPart && (k.isFsfk ? ELITE_DOOR_STYLES : DOOR_STYLES).includes(value);
+      } else {
+        ok = !k.isPart || k.isCb;
+      }
+      if (ok) { applyLineField(i, field, value); done++; } else skipped++;
     });
     renderLineTable();
     updateFlagSummary();
-  } else if (act === 'toggleApproved') {
-    state.lines[idx].approved = !state.lines[idx].approved;
-    if (state.lines[idx].approved) {
-      state.flags.delete(idx);
-    } else {
-      // Re-evaluate flag for this row now that approval is removed. getFlagReasons
-      // handles SD/SFK/NDR/SMB15/FSFK validation AND CB species×finish validation,
-      // so a single call covers every SKU type.
-      const l = state.lines[idx];
-      // Temporarily clear the approved flag so getFlagReasons doesn't short-circuit.
-      const reasons = getFlagReasons(l);
-      if (reasons.length > 0 || l.confidence === 'low') state.flags.add(idx);
+    if (typeof renderOrderTabs === 'function') renderOrderTabs();
+    wsToast(`${label} set on ${done} line${done === 1 ? '' : 's'}${skipped ? ` · ${skipped} skipped (does not apply to that SKU)` : ''}`, true);
+  };
+  [['bulkDoor', 'doorStyle', 'Door style'], ['bulkSpecies', 'species', 'Species'], ['bulkFinish', 'finish', 'Finish']].forEach(([id, field, label]) => {
+    document.getElementById(id).addEventListener('change', (e) => {
+      const v = e.target.value;
+      e.target.value = '';
+      if (v) bulkApply(field, v, label);
+    });
+  });
+  document.getElementById('wsBulk').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-bulk]');
+    if (!btn) return;
+    const picked = [...state.selectedForReview].filter(i => state.lines[i]);
+    if (btn.dataset.bulk === 'clear') {
+      state.selectedForReview.clear();
+    } else if (btn.dataset.bulk === 'approve') {
+      wsPushUndo('bulk approve');
+      picked.forEach(i => { if (!state.lines[i].isNonDoor) { state.lines[i].approved = true; state.flags.delete(i); } });
+      state.selectedForReview.clear();
+      wsToast(`Approved ${picked.length} line${picked.length === 1 ? '' : 's'}`, true);
+    } else if (btn.dataset.bulk === 'skip') {
+      wsPushUndo('bulk skip');
+      picked.forEach(i => { state.lines[i].isNonDoor = true; });
+      state.selectedForReview.clear();
+      wsToast(`Skipped ${picked.length} line${picked.length === 1 ? '' : 's'}`, true);
     }
     renderLineTable();
     updateFlagSummary();
-  } else if (act === 'toggleNonDoor') {
-    state.lines[idx].isNonDoor = !state.lines[idx].isNonDoor;
-    renderLineTable();
-    updateFlagSummary();
-  }
+    if (typeof renderOrderTabs === 'function') renderOrderTabs();
+  });
+
+  // Keyboard: J / K walk the checks, A approves, / finds. Never active while
+  // the cursor is in a field, so typing in a dropdown still jumps to a value.
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const step2 = document.getElementById('step2');
+    if (!step2 || step2.classList.contains('hidden')) return;
+    if (document.querySelector('.re-exam-modal:not(.hidden)')) return;
+    const tag = (e.target.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.target.isContentEditable) return;
+    const key = e.key.toLowerCase();
+    if (key === 'j') { e.preventDefault(); wsGotoCheck(1); }
+    else if (key === 'k') { e.preventDefault(); wsGotoCheck(-1); }
+    else if (key === 'a') {
+      e.preventDefault();
+      if (ws.active >= 0 && wsNeedsCheck(ws.active) && wsRowVisible(ws.active)) wsApproveAndAdvance(ws.active);
+      else wsGotoCheck(1);
+    } else if (key === '/') { e.preventDefault(); document.getElementById('wsSearch').focus(); }
+  });
+
+  // Track the mouse button so a pending redraw waits for the click to land.
+  document.addEventListener('pointerdown', () => { ws.pointerDown = true; }, true);
+  const release = () => { setTimeout(() => { ws.pointerDown = false; wsFlushPending(); }, 30); };
+  document.addEventListener('pointerup', release, true);
+  document.addEventListener('pointercancel', release, true);
+
+  window.addEventListener('resize', wsSyncBarHeight);
+})();
+
+// Which of the three screens is showing. One at a time, so the review list
+// is never pushed down the page by the upload panel above it.
+function setStage(stage) {
+  const order = ['upload', 'review', 'split'];
+  document.body.classList.toggle('stage-review', stage === 'review');
+  document.getElementById('step1').classList.toggle('hidden', stage !== 'upload');
+  document.getElementById('step2').classList.toggle('hidden', stage !== 'review');
+  document.getElementById('step3').classList.toggle('hidden', stage !== 'split');
+  document.querySelectorAll('#stepper span[data-s]').forEach(el => {
+    const at = order.indexOf(el.dataset.s), now = order.indexOf(stage);
+    el.classList.toggle('on', at === now);
+    el.classList.toggle('done', at < now);
+  });
+  window.scrollTo({ top: 0 });
+  if (stage === 'review') { wsSyncBarHeight(); wsQueueChrome(); }
+}
+function wsResetView() {
+  // On a laptop-width screen the split preview starts folded to one line so
+  // the lines get the room; every line still shows its order number.
+  const rail = document.getElementById('wsRail');
+  if (rail) rail.classList.toggle('shut', window.innerWidth < 1500);
+  ws.filter = 'all'; ws.search = ''; ws.groupFilter = null; ws.active = -1; ws.lastSel = -1; ws.undo = null;
+  const s = document.getElementById('wsSearch'); if (s) s.value = '';
+  const p = document.getElementById('hdrPanel'); if (p) p.classList.add('hidden');
 }
 
-document.getElementById('showFiltered').addEventListener('change', renderLineTable);
+function wsShowSplitOrder(gi) {
+  const g = ws.preview && ws.preview[gi];
+  if (!g || !g._idxs) return;
+  const label = `split order ${gi + 1}`;
+  if (ws.groupFilter && ws.groupFilterLabel === label) {
+    ws.groupFilter = null;                      // second click clears
+  } else {
+    ws.groupFilter = new Set(g._idxs);
+    ws.groupFilterLabel = label;
+    ws.filter = 'all';
+  }
+  wsApplyVisibility();
+  wsQueueChrome();
+}
 
 document.getElementById('addLineBtn').addEventListener('click', () => {
   state.lines.push({
@@ -4605,19 +5334,23 @@ document.getElementById('addLineBtn').addEventListener('click', () => {
     modifications: '', hinge: '', finishedEnds: '', isNonDoor: false, approved: false,
     confidence: 'high', notes: ''
   });
-  state.flags.add(state.lines.length - 1);
+  const idx = state.lines.length - 1;
+  state.flags.add(idx);
+  ws.filter = 'all'; ws.groupFilter = null; ws.search = '';
+  const s = document.getElementById('wsSearch'); if (s) s.value = '';
   renderLineTable();
   updateFlagSummary();
+  wsSetActive(idx, true);
+  const first = document.querySelector(`#lineTableBody .ln[data-idx="${idx}"] select[data-f="doorStyle"]`);
+  if (first) first.focus({ preventScroll: true });
 });
 
-// "Approve All Flagged" — approves every currently-flagged, non-skipped line
-// at once. Use after eyeballing the auto-corrections. Saves the operator from
-// clicking approve on each line individually.
+// "Approve all" — approves every line that still needs a check, in one go.
+// Use after eyeballing the list. Kept behind a confirm because it clears
+// checks of every kind at once; the grouped banners above are the fast path
+// for many lines that share one reason.
 document.getElementById('approveAllBtn').addEventListener('click', () => {
-  const flaggedIndices = [...state.flags].filter(i => {
-    const l = state.lines[i];
-    return l && !l.isNonDoor && !l.approved;
-  });
+  const flaggedIndices = wsCheckIndices();
   if (flaggedIndices.length === 0) {
     alert('No flagged lines to approve.');
     return;
@@ -4625,21 +5358,20 @@ document.getElementById('approveAllBtn').addEventListener('click', () => {
   if (!confirm(`Approve all ${flaggedIndices.length} flagged line(s)? Do this only after you've glanced at the corrections. You can still un-approve individual lines afterward.`)) {
     return;
   }
-  flaggedIndices.forEach(i => { state.lines[i].approved = true; });
+  wsPushUndo('approve all');
+  flaggedIndices.forEach(i => { state.lines[i].approved = true; state.flags.delete(i); });
   renderLineTable();
   updateFlagSummary();
+  if (typeof renderOrderTabs === 'function') renderOrderTabs();
+  wsToast(`Approved ${flaggedIndices.length} line${flaggedIndices.length === 1 ? '' : 's'}`, true);
 });
 
-// Keep the "Approve All Flagged (N)" button's count current. Hidden when there
-// are no flagged-and-unapproved lines.
+// Keep the "Approve all (N)" count current. Hidden when nothing needs a check.
 function refreshApproveAllButton() {
   const btn = document.getElementById('approveAllBtn');
   const countEl = document.getElementById('flaggedCount');
   if (!btn || !countEl) return;
-  const count = [...state.flags].filter(i => {
-    const l = state.lines[i];
-    return l && !l.isNonDoor && !l.approved;
-  }).length;
+  const count = wsCheckIndices().length;
   countEl.textContent = count;
   btn.style.display = count > 0 ? '' : 'none';
 }
@@ -4648,48 +5380,34 @@ function refreshApproveAllButton() {
    RE-EXAMINATION FEATURE
    ============================================================
    Operator selects suspicious lines, optionally writes a note explaining what
-   looks off, then clicks "Re-examine Selected Lines". The tool sends the
-   original source files PLUS the operator's concerns back to the AI, asking
-   it to look ONLY at those specific lines with extra scrutiny. Returned
-   lines replace the existing ones and stay CHK-flagged so the operator
-   verifies the new result.
+   looks off, then clicks "Re-examine". The tool sends the original source
+   files PLUS the operator's concerns back to the AI, asking it to look ONLY
+   at those specific lines with extra scrutiny. Returned lines replace the
+   existing ones and stay flagged so the operator verifies the new result.
 */
 
-// Refresh the "Re-examine Selected" button visibility and count.
+// Refresh the selection bar (bulk actions + Re-examine) and the select-all box.
 function refreshReExamineButton() {
-  const btn = document.getElementById('reExamineBtn');
   const count = state.selectedForReview.size;
-  if (count > 0) {
-    btn.style.display = '';
-    document.getElementById('selectedCount').textContent = count;
-  } else {
-    btn.style.display = 'none';
-  }
-  // Sync "select all" checkbox state
+  const bar = document.getElementById('wsBulk');
+  if (bar) bar.classList.toggle('hidden', count === 0);
+  const set = (id) => { const e = document.getElementById(id); if (e) e.textContent = count; };
+  set('selectedCount');
+  set('selectedCountLabel');
   const allBox = document.getElementById('selectAllLines');
-  const total = state.lines.filter(l => !l.isNonDoor).length;
-  if (count === 0) allBox.indeterminate = false, allBox.checked = false;
-  else if (count >= total) allBox.indeterminate = false, allBox.checked = true;
-  else allBox.indeterminate = true;
+  if (allBox) {
+    const total = state.lines.filter(l => !l.isNonDoor).length;
+    if (count === 0) { allBox.indeterminate = false; allBox.checked = false; }
+    else if (count >= total) { allBox.indeterminate = false; allBox.checked = true; }
+    else allBox.indeterminate = true;
+  }
+  wsSyncBarHeight();
 }
-
-// Click handler on individual row checkboxes — delegated from the table body
-document.getElementById('lineTableBody').addEventListener('change', (e) => {
-  if (!e.target.classList.contains('line-select')) return;
-  const idx = parseInt(e.target.dataset.idx, 10);
-  if (isNaN(idx)) return;
-  if (e.target.checked) state.selectedForReview.add(idx);
-  else state.selectedForReview.delete(idx);
-  // Update row styling without re-rendering the whole table
-  const tr = e.target.closest('tr');
-  if (tr) tr.classList.toggle('selected-for-review', e.target.checked);
-  refreshReExamineButton();
-});
 
 // Wire all header input fields to save their values back to the active
 // logical order whenever they change. Without this, edits made on one tab
 // would be lost when switching to another. Listeners are passive (no UI side
-// effects) so they're safe to call freely.
+// effects beyond refreshing the one-line header summary).
 ['hDate','hPO','hAlpha','hDesigner','hJob','hOrderType','hConstruction','hDelivery',
  'bName','bPhone','bStreet','bCity','bState','bZip','bEmail',
  'sName','sPhone','sStreet','sCity','sState','sZip','sEmail'].forEach(id => {
@@ -4697,13 +5415,15 @@ document.getElementById('lineTableBody').addEventListener('change', (e) => {
   if (el) {
     el.addEventListener('change', saveHeaderToActiveOrder);
     el.addEventListener('input', saveHeaderToActiveOrder);
+    el.addEventListener('input', updateHeaderStrip);
+    el.addEventListener('change', updateHeaderStrip);
   }
 });
 
-// Select-all checkbox in the table header
+// Select-all checkbox in the column header: selects the lines currently shown.
 document.getElementById('selectAllLines').addEventListener('change', (e) => {
   if (e.target.checked) {
-    state.lines.forEach((l, i) => { if (!l.isNonDoor) state.selectedForReview.add(i); });
+    state.lines.forEach((l, i) => { if (!l.isNonDoor && wsRowVisible(i)) state.selectedForReview.add(i); });
   } else {
     state.selectedForReview.clear();
   }
@@ -5184,8 +5904,7 @@ document.getElementById('generateBtn').addEventListener('click', () => {
     state.logicalOrders[state.currentOrderIndex].splitGroups = groups;
   }
   renderSuborders(groups);
-  document.getElementById('step3').classList.remove('hidden');
-  document.getElementById('step3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setStage('split');
 });
 
 // Compute extended list price for a single line: qty * SKU list price.
@@ -6351,8 +7070,7 @@ function renderFormIntoPdf(doc, group, orderNum, totalOrders, subOrderPO) {
 }
 
 document.getElementById('backToReviewBtn').addEventListener('click', () => {
-  document.getElementById('step3').classList.add('hidden');
-  document.getElementById('step2').scrollIntoView({ behavior: 'smooth' });
+  setStage('review');
 });
 
 document.getElementById('startOverBtn').addEventListener('click', () => {
@@ -6380,8 +7098,8 @@ document.getElementById('startOverBtn').addEventListener('click', () => {
   if (tabsContainer) tabsContainer.classList.add('hidden');
   renderThumbs();
   updateExtractBtn();
-  document.getElementById('step2').classList.add('hidden');
-  document.getElementById('step3').classList.add('hidden');
+  wsResetView();
+  setStage('upload');
   setStatus('Idle');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
