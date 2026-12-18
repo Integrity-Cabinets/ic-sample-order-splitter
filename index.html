@@ -2873,6 +2873,9 @@ Applying a rule that is explicitly documented in these instructions means the va
 - Parse a B-/S- prefix or Beaded/Flush suffix into fsfkFrameType, or default the frame to "S"
 - Apply the Madison/Monterey Black Hand Wipe glaze default, or respect an explicitly written glaze
 - Expand documented dealer shorthand (MPL, HKY, CHY, WO, KH, RO)
+- Use quantity 1 when a line has no quantity written (do NOT add a note saying the quantity was missing or assumed)
+- Change the SKU from "SD" to "FSFK" when the door style is an Elite style (${ELITE_DOOR_STYLES.join(", ")}) — Elite styles only exist as FSFK (do NOT add a note about it)
+Never write a note whose only content is that a value is valid or that one of these rules was applied.
 These are settled business rules — the operator does not need to review them. Reserve "medium"/"low" and explanatory notes for genuine reading uncertainty: unclear handwriting, values that match nothing in the reference lists, or judgment calls these instructions don't cover. The notes field should describe UNCERTAINTY, not narrate rule applications.
 
 FREE-TEXT / PASTED INPUT (rep emails, plain-text sample lists, Word documents):
@@ -3341,6 +3344,28 @@ function normalizeLines(rawLines) {
       }
     }
 
+    // RULE (Derek, 2026-12-18): a line written as "SD" with an Elite door
+    // style is an FSFK — Elite styles only exist as FSFK. Convert it here, with
+    // no check, so everything below (frame default, Elite spelling correction,
+    // the Elite-is-never-MDF rule, drawer front default) treats it as an FSFK.
+    // A misspelled Elite name ("Rockporte") converts too when it is an obvious
+    // match to exactly one Elite style and is not close to any main-catalog
+    // style; the spelling correction further down still raises its own check.
+    if (sku === 'SD') {
+      const bare = (l.doorStyle || '').trim().replace(/^[bs]-\s*/i, '').replace(/\s+(beaded|flush)$/i, '').trim();
+      if (bare) {
+        const lower = bare.toLowerCase();
+        const exactElite = ELITE_DOOR_STYLES.some(e => e.toLowerCase() === lower);
+        const exactMain = DOOR_STYLES.some(d => d.toLowerCase() === lower);
+        let isElite = exactElite;
+        if (!exactElite && !exactMain && !fuzzyMatch(bare, DOOR_STYLES)) {
+          const fmElite = fuzzyMatch(bare, ELITE_DOOR_STYLES);
+          isElite = !!(fmElite && !fmElite.ambiguous);
+        }
+        if (isElite) sku = 'FSFK';
+      }
+    }
+
     const rawDoorStyle = (l.doorStyle || '').trim();
     const fsfkInfo = extractFsfkFrame(sku, rawDoorStyle, itemText, l.fsfkFrameType);
     const variantInfo = extractDoorStyleVariant(fsfkInfo.cleanedStyle, l.doorStyleVariant);
@@ -3423,6 +3448,12 @@ function normalizeLines(rawLines) {
       else if (t.includes('paint')) cbFinishType = 'Paint';
       else if (t.includes('stain')) cbFinishType = 'Stain';
     }
+    // The catalog decides a finish's category (2026-12-18). The AI returned
+    // "Dune" typed as a Stain; Dune is a Paint. A wrong category skips the
+    // paint rules and puts the line on the wrong split order, with no check
+    // raised. Finish names are unique across the three lists, so this is a
+    // lookup, not a guess. Unknown names keep whatever type came in.
+    cbFinishType = catalogFinishType(cbFinishName) || cbFinishType;
 
     if (sku === 'CB' && (!cbFinishName || !normalizedSpecies)) {
       // Strip the leading "CB " from the itemText so we just have the descriptor
@@ -3688,12 +3719,9 @@ function normalizeLines(rawLines) {
           l._fuzzyFinishFrom = cbFinishName;
           l._fuzzyFinishTo = fm.match;
           cbFinishName = fm.match;
-          // Keep finishType consistent with the corrected finish if it was empty
-          if (!cbFinishType) {
-            if (STAIN_FINISHES.includes(fm.match)) cbFinishType = 'Stain';
-            else if (PAINT_FINISHES.includes(fm.match)) cbFinishType = 'Paint';
-            else if (TRANSLUCENT_FINISHES.includes(fm.match)) cbFinishType = 'Translucent Paint';
-          }
+          // Keep finishType consistent with the corrected finish (the catalog
+          // decides the category — see catalogFinishType)
+          cbFinishType = catalogFinishType(fm.match) || cbFinishType;
         }
       }
     }
@@ -3718,7 +3746,8 @@ function normalizeLines(rawLines) {
       // (they ship with a drawer front). For SD/Part/CB lines this stays empty.
       // Default for SFK/FSFK with empty value is 'Slab' (most common).
       drawerFrontType: (() => {
-        const skuUp = (l.sku || '').toUpperCase();
+        // `sku`, not l.sku: an SD converted to FSFK above needs its drawer front.
+        const skuUp = (sku || '').toUpperCase();
         const needsDF = skuUp === 'SFK' || skuUp === 'FSFK';
         if (!needsDF) return '';
         const v = (l.drawerFrontType || '').trim();
@@ -3734,8 +3763,16 @@ function normalizeLines(rawLines) {
       finishedEnds: (l.finishedEnds || '').trim(),
       isNonDoor: !!l.isNonDoor,
       approved: !!l.approved,
-      confidence: (l.confidence || 'medium').toLowerCase(),
-      notes: (l.notes || '').trim(),
+      // A note that only narrated a standing rule is removed (see
+      // scrubStandingRuleNotes). If that was the line's whole note, the "low"
+      // confidence it came with was about the standing rule too.
+      confidence: (() => {
+        const c = (l.confidence || 'medium').toLowerCase();
+        const before = (l.notes || '').trim();
+        const after = scrubStandingRuleNotes(before, { qty: parseInt(l.qty, 10) || 1, sku: sku.toUpperCase() });
+        return (c === 'low' && before && !after) ? 'high' : c;
+      })(),
+      notes: scrubStandingRuleNotes(l.notes, { qty: parseInt(l.qty, 10) || 1, sku: sku.toUpperCase() }),
       // Source tracking — used in CHK quick references and the feedback report.
       // sourceRef: human-readable like "Excel row 19" or "Line 3"
       // sourceFile: original filename like "Samples_42026.xlsm"
@@ -4187,6 +4224,38 @@ function getFlagReasons(line) {
 
 // Helper: derive the finish category (Paint/Stain/Translucent Paint) from
 // either an explicit finishType or by looking up the finish name in the lists.
+// A catalog finish belongs to exactly one category. '' for a name that is
+// not in the catalog.
+function catalogFinishType(name) {
+  const n = (name || '').trim();
+  if (STAIN_FINISHES.includes(n)) return 'Stain';
+  if (PAINT_FINISHES.includes(n)) return 'Paint';
+  if (TRANSLUCENT_FINISHES.includes(n)) return 'Translucent Paint';
+  return '';
+}
+
+// Standing rules are applied without a check (Derek, 2026-12-18):
+//   - no quantity written  -> quantity 1
+//   - "SD" + Elite door    -> FSFK
+// The AI still tends to write a note saying it did so, and any note raises a
+// check. This removes ONLY the sentences that narrate those two rules; every
+// other sentence in the note is kept and still raises its check.
+function scrubStandingRuleNotes(notes, ctx) {
+  const text = (notes || '').trim();
+  if (!text) return '';
+  const kept = text.split(/(?<=[.!?])\s+/).filter(sentence => {
+    const s = sentence.trim();
+    if (!s) return false;
+    const missingQty = /\b(no|missing|blank|without|not)\b[^.]*\b(qty|quantity)\b/i.test(s) &&
+                       /\b(default\w*|assum\w*|using|used|set|treat\w*|enter\w*)\b[^.]*\b(1|one)\b/i.test(s);
+    if (missingQty && ctx.qty === 1) return false;
+    const eliteSku = /\belite\b/i.test(s) && /\bFSFK\b/.test(s) && /\bSD\b/.test(s);
+    if (eliteSku && ctx.sku === 'FSFK') return false;
+    return true;
+  });
+  return kept.join(' ').trim();
+}
+
 function inferFinishCategoryFromLine(line) {
   const t = (line.finishType || '').trim().toLowerCase();
   if (t.includes('translucent')) return 'Translucent Paint';
@@ -5719,8 +5788,12 @@ document.getElementById('downloadReportBtn').addEventListener('click', () => {
     else if (wasChanged) outcome = 'fixed (no approval needed)';
     else outcome = 'no action needed';
 
+    // Every reason the line carried at extraction: the AI's note AND the
+    // tool's own rule checks (invalid combination, door style not in the
+    // catalog, ...). Before 2026-12-18 only the AI's note was recorded, so a
+    // line fixed because of a rule check showed an empty "Why Flagged".
     const flagReasons = original
-      ? (original.notes || (original.confidence === 'low' ? 'AI uncertain' : ''))
+      ? getFlagReasons(Object.assign({}, original, { approved: false, isNonDoor: false })).join(' | ')
       : '';
 
     reportLines.push(row([
