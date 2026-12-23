@@ -2729,10 +2729,60 @@ function showExtractError(msg) {
 const PAGEWISE_MIN_PAGES = 4;
 const PAGES_AT_ONCE = 4;
 
+// The species circled on the form, and the quantity column read on its own,
+// are used to fill and cross-check each line. The AI is asked to do this
+// itself, but on the 12/23 Pinnacle order it left 49 lines without the
+// circled species and read some 10s as 1.
+function applyFormReads(lo) {
+  if (!lo || lo._formReads) return lo;
+  lo._formReads = true;
+  const items = lo.lineItems || [];
+  const canonSpecies = (v) => {
+    const t = String(v || '').trim().toLowerCase().replace(/^red oak$/, 'oak').replace(/^rift cut /, 'rift ');
+    const hit = SPECIES.find(x => x.value.toLowerCase() === t);
+    return hit ? hit.value : '';
+  };
+  const form = canonSpecies(lo.formSpecies);
+  const col = Array.isArray(lo.qtyColumn) && lo.qtyColumn.length === items.length ? lo.qtyColumn : null;
+  const num = (v) => /^\s*\d+\s*$/.test(String(v ?? '')) ? parseInt(v, 10) : null;
+  const addNote = (l, t) => { l.notes = l.notes ? `${String(l.notes).trim().replace(/([^.!?])$/, '$1.')} ${t}` : t; };
+  items.forEach((l, i) => {
+    const sku = String(l.sku || '').trim().toUpperCase();
+    const takesSpecies = sku === 'CB' || !!(l.doorStyle || '').trim() || WS_DOOR_SKUS.includes(sku);
+    if (form && takesSpecies && !isColorBlockBox(l)) {
+      const own = String(l.species || '').trim();
+      const text = `${l.itemText || ''} ${l.rawComment || ''}`;
+      const inText = /\b(oak|maple|cherry|hickory|mdf|mpl|hky|chy|wo|kh|ro)\b/i.test(text);
+      const fin = String(l.finishName || '').trim().toLowerCase();
+      const opaque = PAINT_FINISHES.some(f => f.toLowerCase() === fin);
+      if (!own ? !inText : (/^mdf$/i.test(own) && !opaque && !inText)) l.species = form;
+      else if (own && !inText && !/mdf/i.test(own) && canonSpecies(own) &&
+               canonSpecies(own).replace(/^Rift (Red )?/, '') !== form.replace(/^Rift (Red )?/, '')) {
+        addNote(l, `The form has ${form} selected, but this line came back as ${own}. Check the paper.`);
+      }
+    }
+    // Quantity: a blank cell means 1 (standing rule). A value that came back
+    // two different ways, or not at all, is a reading problem and is checked.
+    const a = num(l.qty), b = col ? num(col[i]) : null;
+    if (col && b !== null && a !== b) {
+      if (a !== null) addNote(l, `Quantity was read two ways, ${b} and ${a}. Check the paper.`);
+      l.qty = b;
+    } else if (a === null && !(col && String(col[i] ?? '').trim() === '')) {
+      addNote(l, String(l.qty ?? '').trim() ? `Quantity came back as "${l.qty}". Check the paper.` : 'Quantity did not come back from the AI. Check the paper.');
+    }
+  });
+  return lo;
+}
+// "CB Box" is the color block box (CBBOX), not a color block set.
+function isColorBlockBox(l) {
+  return /^\W*(\d+\s*[-x]?\s*)?(cb|colou?r\s*blocks?)\s*-?\s*(box|bx)\b/i.test(String(l.itemText || l.rawComment || '')) &&
+         /^(CB|CBSET|CB\s*-?BOX|)$/i.test(String(l.sku || '').trim());
+}
+
 function toLogicalOrders(aiResult) {
   if (!aiResult) return [];
-  if (Array.isArray(aiResult.logicalOrders) && aiResult.logicalOrders.length > 0) return aiResult.logicalOrders;
-  if (aiResult.lineItems) return [{ label: '', header: aiResult.header || {}, lineItems: aiResult.lineItems }];
+  if (Array.isArray(aiResult.logicalOrders) && aiResult.logicalOrders.length > 0) return aiResult.logicalOrders.map(applyFormReads);
+  if (aiResult.lineItems) return [applyFormReads({ label: '', header: aiResult.header || {}, formSpecies: aiResult.formSpecies, qtyColumn: aiResult.qtyColumn, lineItems: aiResult.lineItems })];
   return [];
 }
 
@@ -2920,6 +2970,24 @@ function stitchPages(pages, results) {
   return orders.filter((o, i, all) => o.lineItems.length || !all.some(x => x.lineItems.length));
 }
 
+const pageFacts = (r) => {
+  const los = toLogicalOrders(r), uniq = (f) => [...new Set(los.map(f).filter(Boolean))].join(' / ');
+  return { po: uniq(lo => (lo.header || {}).po), species: uniq(lo => lo.formSpecies) };
+};
+// Two orders that look like one: same customer and ship-to, and POs close
+// enough to be one handwritten word read two ways. Suggested, never done
+// automatically: different POs stay separate unless the operator combines.
+function lookAlikeOrders() {
+  const o = state.logicalOrders;
+  for (let a = 0; a < o.length; a++) for (let b = a + 1; b < o.length; b++) {
+    const x = joinKey(o[a].header.po), y = joinKey(o[b].header.po);
+    if (!x || !y || headersConflict({ ...o[a].header, po: '' }, { ...o[b].header, po: '' })) continue;
+    if (!joinKey(o[a].header.billStreet) || !joinKey(o[b].header.billStreet)) continue;
+    if (x.replace(/\D/g, '') === y.replace(/\D/g, '') && levenshtein(x, y) <= 2 && Math.min(x.length, y.length) >= 4) return [a, b];
+  }
+  return null;
+}
+
 let pageKeySeq = 0;
 function reportPages(pages, results, total) {
   pages.forEach((p, i) => {
@@ -2929,6 +2997,7 @@ function reportPages(pages, results, total) {
       read: r ? pageLineCount(r) : 0,
       rows: r && Number.isFinite(+r.rowsOnPage) && r.rowsOnPage !== null ? +r.rowsOnPage : null,
       note: r ? (r._salvageWarning || '') : '',
+      ...pageFacts(r),
       error: r ? '' : String((results[i].error && results[i].error.message) || results[i].error)
     });
   });
@@ -2983,6 +3052,11 @@ function renderPageStrip() {
       html += `<div class="pg-alert soft"><span><b>${escapeHtml(p.label)}:</b> the AI counted ${p.rows} rows but listed ${p.read}. Check this page against the paper.</span></div>`;
     }
   });
+  const alike = rep.length && lookAlikeOrders();
+  if (alike) {
+    const [a, b] = alike.map(i => state.logicalOrders[i].header.po);
+    html += `<div class="pg-alert soft"><span>Two orders here have the same customer and ship-to, and their POs look alike: <b>${escapeHtml(a)}</b> and <b>${escapeHtml(b)}</b>. If that is one PO read two ways, combine them.</span><button type="button" data-pg-combine="${alike.join(',')}">Combine them</button></div>`;
+  }
   if (rep.length) {
     html += '<span class="lead" title="Compare these counts with the paper">Lines read per page</span>';
     rep.forEach((p, i) => {
@@ -3028,7 +3102,7 @@ async function retryPage(i) {
         if (getFlagReasons(l).length || l.confidence === 'low' || l.confidence === 'medium') o.flags.add(base + k);
       });
     });
-    p.error = ''; p.note = r._salvageWarning || ''; p.read = pageLineCount(r);
+    p.error = ''; p.note = r._salvageWarning || ''; p.read = pageLineCount(r); Object.assign(p, pageFacts(r));
     p.rows = Number.isFinite(+r.rowsOnPage) && r.rowsOnPage !== null ? +r.rowsOnPage : null;
     ws.undo = null;                                   // an older undo would drop these lines
     syncCurrentOrderView();
@@ -3045,6 +3119,8 @@ async function retryPage(i) {
 document.getElementById('wsPages').addEventListener('click', (e) => {
   const again = e.target.closest('[data-pg-retry]');
   if (again) { retryPage(+again.dataset.pgRetry); return; }
+  const comb = e.target.closest('[data-pg-combine]');
+  if (comb) { mergeLogicalOrders(comb.dataset.pgCombine.split(',').map(Number)); renderPageStrip(); return; }
   const chip = e.target.closest('[data-pg]');
   if (!chip) return;
   const p = state.pageReport[+chip.dataset.pg];
@@ -3207,6 +3283,7 @@ SKU TYPES — IMPORTANT:
   If an FSFK line indicates NEITHER Beaded nor Standard, default fsfkFrameType to "S" (Standard) — that is the standing business rule.
   IMPORTANT — ELITE FSFK SPECIES RULE: Elite door styles are NOT available in MDF. If you see an FSFK line ordered in MDF (the rep made a mistake), set species to "Maple" instead — that's the correct Elite substrate. This applies to ALL Elite door styles regardless of finish.
 - "DRB" = Drawer Box sample. Treat as a Part (no door style, species, or finish needed). $465 list.
+- "CB BOX" / "CB BX" / "Color Block Box" = sku "CBBOX". This is the box, NOT a color block set: never turn it into CBSET.
 - "CBSET" / "DDU54" / "LIT" / "ES LIT" / "TKIT" / "DRB" / "PRICE" / "SASK" / etc. = Parts (no door style/species/finish needed).
 - Anything else = Part. Keep the SKU as-written (uppercase).
 
@@ -3227,6 +3304,19 @@ When you see a page-footer modification:
 - The operator will see this in the CHK flag and decide whether to apply per-line
 
 This way Beth sees the footer note for every affected line and can confirm or skip the modification on a per-line basis.
+
+FORM-LEVEL BOXES APPLY TO EVERY LINE ON THAT FORM:
+The Integrity order form has boxes above the line grid: DOOR STYLE, WOOD SPECIES, FINISH, GLAZE, FINISH PROCESS, DRAWER FRONT. A circle drawn around a word, or a filled / checked bubble beside it, is a selection. It applies to every line on that page that doesn't say otherwise, color blocks (CB) included.
+- Read the WOOD SPECIES box on every page BEFORE reading the lines, and return it as "formSpecies". Look at exactly which word the circle surrounds: "KNOTTY HICKORY" is a different species from "HICKORY", and "WHITE OAK" from "OAK". A long loop may touch its neighbours; the word in the middle of the loop is the selection.
+- Put that species in every line's "species" field. Never leave species blank on a form that has one selected, and don't decide whether the species suits the door or finish. The tool checks that.
+- Dealers often write the finish in the MODIFICATIONS column. That is the line's finishName.
+- "Use sales aid" is a note to staff, not a finish.
+
+QUANTITY COLUMN — READ IT TWICE:
+First read straight down the QTY column and return the values, top to bottom, as "qtyColumn" (one entry per line item, "" where the cell is blank). Then give each line its qty from its own row. A handwritten 10 is often a slanted stroke followed by a zero, which can look like "\\0", "VO" or "lo": that is 10, not 1. A lone stroke is 1.
+
+ITEMS WRITTEN OUTSIDE THE NORMAL COLUMNS:
+When the grid is full, dealers continue in the MOD MARKUP / HINGE / PRICE columns at the right, or below the last row. A row can therefore hold TWO items: e.g. "10 CB Blue Smoke" in the normal columns and "10 CB White" further right on the same row. Each is its own line item with its own qty and finish. Look at the right-hand columns and the bottom margin of every page before you finish.
 
 MULTI-PAGE ORDER FORMS — CRITICAL READING RULES:
 Many order forms span multiple pages. Field feedback shows the most common errors happen AT PAGE BOUNDARIES — specifically the last few lines of one page and the first few lines of the next page. Follow these rules carefully:
@@ -3361,6 +3451,8 @@ Output ONLY valid JSON. No markdown, no prose, no code fences. The full set of a
         "shipName": "", "shipPhone": "", "shipStreet": "", "shipCity": "",
         "shipState": "", "shipZip": "", "shipEmail": ""
       },
+      "formSpecies": "species selected in the form's WOOD SPECIES box, or omit if none",
+      "qtyColumn": ["10", "10", "1"],
       "lineItems": [
         {
           "qty": 1,
@@ -3705,6 +3797,8 @@ function normalizeLines(rawLines) {
     .map((l, idx) => {
     let sku = (l.sku || '').trim().toUpperCase();
     let itemText = (l.itemText || '').trim();
+    const cbBox = isColorBlockBox(l);
+    if (cbBox) sku = 'CBBOX';
 
     // SASK / kit-tag handling: if the line was tagged with a kit SKU (e.g. SASK) but
     // it has individual door info (door style, species, finish), it's an itemized
@@ -4147,10 +4241,10 @@ function normalizeLines(rawLines) {
       confidence: (() => {
         const c = (l.confidence || 'medium').toLowerCase();
         const before = (l.notes || '').trim();
-        const after = scrubStandingRuleNotes(before, { qty: parseInt(l.qty, 10) || 1, sku: sku.toUpperCase() });
+        const after = scrubStandingRuleNotes(before, { qty: parseInt(l.qty, 10) || 1, sku: sku.toUpperCase(), finish: catalogFinishType(cbFinishName), cbBox });
         return (c === 'low' && before && !after) ? 'high' : c;
       })(),
-      notes: scrubStandingRuleNotes(l.notes, { qty: parseInt(l.qty, 10) || 1, sku: sku.toUpperCase() }),
+      notes: scrubStandingRuleNotes(l.notes, { qty: parseInt(l.qty, 10) || 1, sku: sku.toUpperCase(), finish: catalogFinishType(cbFinishName), cbBox }),
       // Source tracking — used in CHK quick references and the feedback report.
       // sourceRef: human-readable like "Excel row 19" or "Line 3"
       // sourceFile: original filename like "Samples_42026.xlsm"
@@ -4254,9 +4348,9 @@ function mergeLogicalOrders(indices) {
     target.lines.push(...src.lines);
     src.flags.forEach(i => target.flags.add(i + offset));
     src.selectedForReview.forEach(i => target.selectedForReview.add(i + offset));
-    if (src.originalLines && src.originalLines.length) {
-      target.originalLines = (target.originalLines || []).concat(src.originalLines);
-    }
+    const snap = (o, n) => Array.from({ length: n }, (_, i) => (o.originalLines || [])[i] || null);
+    target.originalLines = snap(target, offset).concat(snap(src, src.lines.length));
+    target.deleted = (target.deleted || []).concat(src.deleted || []);
     labels.push(src.label || `Order ${sorted[k] + 1}`);
   }
 
@@ -4622,9 +4716,19 @@ function catalogFinishType(name) {
 function scrubStandingRuleNotes(notes, ctx) {
   const text = (notes || '').trim();
   if (!text) return '';
+  let opinionDropped = false;
   const kept = text.split(/(?<=[.!?])\s+/).filter(sentence => {
     const s = sentence.trim();
     if (!s) return false;
+    // The AI's opinion on whether a species / finish / door combination is
+    // valid (12/18 and 12/23 reports: wrong or redundant every time). The
+    // tool's own rule checks decide that and raise their own reason. Only
+    // dropped when the finish is a known catalog finish and the sentence says
+    // nothing about being unsure what the dealer WROTE.
+    const unsure = /\b(could|might|may be|unclear|illegible|smudg\w*|faint|crossed|hard to|reads?|looks|appears?|corrected|interpreted|qty|quantity|came back|written over)\b/i.test(s);
+    const opinion = /\bMDF\b|\bcombination\b|\bspecies conflict\b|\b(not valid|invalid|cannot be stained)\b|is a (paint|stain|translucent) finish/i.test(s);
+    if (ctx.finish && opinion && !unsure) { opinionDropped = true; return false; }
+    if (ctx.cbBox && /\bCBSET\b|color block (set|box)/i.test(s)) { opinionDropped = true; return false; }
     const missingQty = /\b(no|missing|blank|without|not)\b[^.]*\b(qty|quantity)\b/i.test(s) &&
                        /\b(default\w*|assum\w*|using|used|set|treat\w*|enter\w*)\b[^.]*\b(1|one)\b/i.test(s);
     if (missingQty && ctx.qty === 1) return false;
@@ -4632,6 +4736,8 @@ function scrubStandingRuleNotes(notes, ctx) {
     if (eliteSku && ctx.sku === 'FSFK') return false;
     return true;
   });
+  // "Operator should resolve." on its own, once what it referred to is gone
+  if (opinionDropped && kept.every(s => /^(operator should|captured as written|verify with dealer|please verify)\b[^.]*\.?$/i.test(s.trim()))) return '';
   return kept.join(' ').trim();
 }
 
@@ -5263,6 +5369,7 @@ function wsPushUndo(label) {
     flags: [...state.flags],
     sel: [...state.selectedForReview],
     orig: state.originalLines ? state.originalLines.slice() : null,
+    deleted: ((state.logicalOrders[state.currentOrderIndex] || {}).deleted || []).slice(),
   };
 }
 function wsToast(msg, withUndo) {
@@ -5283,6 +5390,7 @@ function wsDoUndo() {
   state.flags.clear(); u.flags.forEach(i => state.flags.add(i));
   state.selectedForReview.clear(); u.sel.forEach(i => state.selectedForReview.add(i));
   if (u.orig && state.originalLines) state.originalLines.splice(0, state.originalLines.length, ...u.orig);
+  if (state.logicalOrders[state.currentOrderIndex]) state.logicalOrders[state.currentOrderIndex].deleted = u.deleted;
   ws.undo = null;
   renderLineTable();
   updateFlagSummary();
@@ -5408,6 +5516,8 @@ function wsShiftSet(set, removed) {
 }
 function wsDeleteLine(idx) {
   wsPushUndo('delete');
+  const active = state.logicalOrders[state.currentOrderIndex];
+  if (active) (active.deleted = active.deleted || []).push({ line: state.lines[idx], orig: (state.originalLines || [])[idx] || null });
   state.lines.splice(idx, 1);
   wsShiftSet(state.flags, idx);
   wsShiftSet(state.selectedForReview, idx);
@@ -5785,6 +5895,9 @@ document.getElementById('addLineBtn').addEventListener('click', () => {
     confidence: 'high', notes: ''
   });
   const idx = state.lines.length - 1;
+  // Keep the extraction snapshot in step (null = nothing was extracted here),
+  // or every later line's history in the Review Report shifts.
+  if (state.originalLines) { while (state.originalLines.length < idx) state.originalLines.push(null); state.originalLines[idx] = null; }
   state.flags.add(idx);
   ws.filter = 'all'; ws.groupFilter = null; ws.search = '';
   const s = document.getElementById('wsSearch'); if (s) s.value = '';
@@ -6190,6 +6303,17 @@ document.getElementById('downloadReportBtn').addEventListener('click', () => {
     ]));
   });
 
+  // Lines the operator removed. (Lines they added by hand and then removed
+  // are not worth reporting.)
+  const deleted = ((state.logicalOrders[state.currentOrderIndex] || {}).deleted || []).filter(d => d.orig);
+  deleted.forEach(({ orig: o }) => {
+    reportLines.push(row([
+      'deleted', o.sourceRef || '', o.sourceFile || '', o.rawComment || o.itemText || '',
+      getFlagReasons(Object.assign({}, o, { approved: false, isNonDoor: false })).join(' | '),
+      'deleted by operator', `qty: "${o.qty}"`, o.sku, o.doorStyle || '', o.species || '', o.finishName || ''
+    ]));
+  });
+
   if (reportLines.length === 0) {
     alert('No flags or changes to report — all lines extracted cleanly with no operator action needed. Nice!');
     return;
@@ -6212,6 +6336,9 @@ document.getElementById('downloadReportBtn').addEventListener('click', () => {
     `# Lines still flagged when this report was generated: ${state.flags.size}`,
     `# Lines approved with override: ${state.lines.filter(l => l.approved).length}`,
     `# Lines manually skipped: ${state.lines.filter(l => l.isNonDoor).length}`,
+    `# Lines deleted: ${deleted.length}`,
+    ...(state.pageReport || []).map(p => `# ${p.label}: ${p.error ? 'NOT READ' : `${p.read} lines read`}` +
+      (p.po ? ` / PO read as "${p.po}"` : '') + (p.species ? ` / species box read as "${p.species}"` : '')),
     '',
   ].join('\n');
 
