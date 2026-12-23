@@ -1159,8 +1159,13 @@ const DOOR_STYLES = [
   "Concord","Cumberland","Easton","Fairmont","Gulfbreeze","Hathaway","Hathaway SRP",
   "Jamestown","Lenoir","Lexington","Madison","Meridian","Meridian SRP",
   "Monterey","Nassau","Newcastle","Oxford","Oxford SRP","Salem",
-  "Sedona","Shreveport","Southporte"
+  "Sedona","Shreveport","Southporte",
+  // Customer-specific doors, see CUSTOMER_DOOR_STYLES
+  "Palmetto","Seminole"
 ];
+// Doors made for one customer (Derek, 2026-12-23). Accepted as written, with no
+// species list to check against. Another customer ordering one gets a check.
+const CUSTOMER_DOOR_STYLES = { Palmetto: 'Mobile Lumber', Seminole: 'Mobile Lumber' };
 
 const SPECIES = [
   { label: "Oak (01)", value: "Oak" },
@@ -1230,7 +1235,11 @@ const PAINT_MDF_ONLY_DOOR_STYLES = new Set([
 const DOOR_STYLE_ALIASES = {
   'salem (slab)': 'Salem',
   'salem slab': 'Salem',
-  'aruba slab': 'Aruba'
+  'aruba slab': 'Aruba',
+  'atlantic br': 'Atlantic Breeze',
+  'atlantic brz': 'Atlantic Breeze',
+  'gulf br': 'Gulfbreeze',
+  'gulf brz': 'Gulfbreeze'
 };
 
 // Door style → allowed species. Encoded from the Door Styles sheet of
@@ -2037,6 +2046,7 @@ async function runExtraction() {
     let salvageWarning = null;
     state.pageReport = [];
     state.readWarning = '';
+    state.notices = [];
 
     // Parse Excel files first (free, fast, deterministic). All Excel files
     // merge into a single logical order since Excel forms are single-PO.
@@ -2181,7 +2191,7 @@ async function runExtraction() {
           }
           allLineItems = [...excelMerged.lineItems, ...allLineItems];
         }
-        order.lines = normalizeLines(allLineItems);
+        order.lines = checkCustomerDoors(normalizeLines(allLineItems), order.header);
         order.originalLines = JSON.parse(JSON.stringify(order.lines));
         state.logicalOrders.push(order);
       }
@@ -2778,15 +2788,16 @@ const PAGES_AT_ONCE = 4;
 // are used to fill and cross-check each line. The AI is asked to do this
 // itself, but on the 12/23 Pinnacle order it left 49 lines without the
 // circled species and read some 10s as 1.
+function canonFormSpecies(v) {
+  const t = String(v || '').trim().toLowerCase().replace(/^red oak$/, 'oak').replace(/^rift cut /, 'rift ').replace(/^clear hick(ory)?\.?$/, 'hickory');
+  const hit = SPECIES.find(x => x.value.toLowerCase() === t);
+  return hit ? hit.value : '';
+}
 function applyFormReads(lo) {
   if (!lo || lo._formReads) return lo;
   lo._formReads = true;
   const items = lo.lineItems || [];
-  const canonSpecies = (v) => {
-    const t = String(v || '').trim().toLowerCase().replace(/^red oak$/, 'oak').replace(/^rift cut /, 'rift ');
-    const hit = SPECIES.find(x => x.value.toLowerCase() === t);
-    return hit ? hit.value : '';
-  };
+  const canonSpecies = canonFormSpecies;
   const form = canonSpecies(lo.formSpecies);
   const col = Array.isArray(lo.qtyColumn) && lo.qtyColumn.length === items.length ? lo.qtyColumn : null;
   const num = (v) => /^\s*\d+\s*$/.test(String(v ?? '')) ? parseInt(v, 10) : null;
@@ -2966,25 +2977,63 @@ function cleanShipSameAsBill(h) {
   }
   return h;
 }
-// Two pages belong to different orders when the PO, the ship-to or the
-// customer disagree. A blank on either side is not a disagreement.
+// RULE (Derek, 2026-12-23): everything in one upload is one order. The only
+// thing that separates it is a different ship-to location. Different POs, job
+// names and dates do NOT. A blank is not a difference. (Two different customer
+// names with no address can't share a ship-to, so they stay apart too.)
 function headersConflict(a, b) {
   const differ = (x, y) => !!joinKey(x) && !!joinKey(y) && !sameHandwriting(x, y);
-  const sameAcct = joinKey(a.alphaCode) && joinKey(a.alphaCode) === joinKey(b.alphaCode);
-  if (differ(a.po, b.po)) return true;
-  if (differ(a.billStreet, b.billStreet) || differ(a.billZip, b.billZip)) return true;
-  if (differ(a.shipStreet, b.shipStreet) || differ(a.shipZip, b.shipZip)) return true;
-  // One page names a ship-to, the other leaves it blank ("same as invoice").
-  // With the same PO on both that is one order; otherwise compare where each
-  // would actually ship.
-  const samePo = !!joinKey(a.po) && !!joinKey(b.po);
+  // Both name a street to ship to: that settles it.
+  if (joinKey(a.shipStreet) && joinKey(b.shipStreet)) return differ(a.shipStreet, b.shipStreet) || differ(a.shipZip, b.shipZip);
+  if (differ(a.shipZip, b.shipZip) || differ(a.shipCity, b.shipCity) || differ(a.shipName, b.shipName)) return true;
+  // Otherwise a blank ship-to means the invoice address, unless it is the same
+  // PO carrying on over a second page.
+  const samePo = !!joinKey(a.po) && sameHandwriting(a.po, b.po);
   if (!samePo && differ(a.shipStreet || a.billStreet, b.shipStreet || b.billStreet)) return true;
+  const sameAcct = joinKey(a.alphaCode) && joinKey(a.alphaCode) === joinKey(b.alphaCode);
   return !sameAcct && differ(a.billName, b.billName);
+}
+function notePo(order, header) {
+  const po = String((header || {}).po || '').trim();
+  order._pos = order._pos || [];
+  if (po && !order._pos.some(x => joinKey(x) === joinKey(po))) order._pos.push(po);
+}
+// The same rule for orders the AI returned in a single reply.
+function groupByShipTo(result) {
+  const out = [];
+  toLogicalOrders(result).forEach(lo => {
+    const header = cleanShipSameAsBill({ ...(lo.header || {}) });
+    let at = findOrderForPage(header, out);
+    if (at < 0) { out.push({ ...lo, header, lineItems: [] }); at = out.length - 1; }
+    else fillHeader(out[at].header, header);
+    out[at].lineItems.push(...(lo.lineItems || []));
+    notePo(out[at], lo.header);
+  });
+  return { ...result, header: undefined, lineItems: undefined, logicalOrders: out };
+}
+function addPoNotices(orders) {
+  orders.forEach(o => {
+    if ((o._pos || []).length < 2) return;
+    state.notices.push(`This upload has ${o._pos.length} PO numbers (${o._pos.join(', ')}). They ship to the same place, so they were grouped into one order, numbered from ${o.header.po || o._pos[0]}.`);
+  });
+  return orders;
+}
+// A door made for one customer, ordered by someone else.
+function checkCustomerDoors(lines, header) {
+  const who = joinKey(header.billName) + joinKey(header.alphaCode) + joinKey(header.shipName);
+  if (!who) return lines;
+  lines.forEach(l => {
+    const owner = CUSTOMER_DOOR_STYLES[l.doorStyle];
+    if (!owner || who.includes(joinKey(owner)) || /mlb/.test(who)) return;
+    const t = `${l.doorStyle} is a ${owner} door, and this order is for ${header.billName || header.shipName || header.alphaCode}. Confirm the door style.`;
+    l.notes = l.notes ? `${l.notes} ${t}` : t;
+  });
+  return lines;
 }
 // Which existing order a page's lines belong to: exact PO match first, then
 // the most recent order that doesn't disagree. -1 = it is a new order.
-function findOrderForPage(header, orders, used) {
-  const ok = (i) => !(used && used.has(i)) && !headersConflict(orders[i].header, header);
+function findOrderForPage(header, orders) {
+  const ok = (i) => !headersConflict(orders[i].header, header);
   for (let i = orders.length - 1; i >= 0; i--) {
     if (joinKey(header.po) && joinKey(orders[i].header.po) === joinKey(header.po) && ok(i)) return i;
   }
@@ -3007,21 +3056,34 @@ function tagPageLines(items, page) {
     return { ...l, _page: page.key, sourceHint: hint ? `${page.label}, ${hint}` : page.label, sourceFile: page.file || '' };
   });
 }
+// Page 2 of a form has no species box and often no header at all: its lines
+// carry on under the species chosen on the page before.
+function carrySpecies(lo, species) {
+  (lo.lineItems || []).forEach(l => {
+    const door = WS_DOOR_SKUS.includes(baseSku(l.sku)) || String(l.sku || '').trim().toUpperCase() === 'CB';
+    const text = `${l.itemText || ''} ${l.rawComment || ''}`;
+    if (door && !String(l.species || '').trim() && !/\b(oak|maple|cherry|hickory|mdf|mpl|hky|chy|wo|kh|ro)\b/i.test(text)) l.species = species;
+  });
+}
 function stitchPages(pages, results) {
   const orders = [];
+  let lastSpecies = '';
   pages.forEach((page, i) => {
-    if (!results[i].value) return;
-    const used = new Set();   // two orders the AI separated on one page stay separate
+    if (!results[i].value) { lastSpecies = ''; return; }
     toLogicalOrders(results[i].value).forEach(lo => {
       const header = cleanShipSameAsBill({ ...(lo.header || {}) });
+      const bare = !['po', 'jobName', 'billName', 'billStreet', 'shipName', 'shipStreet'].some(k => joinKey(header[k]));
+      if (lo.formSpecies) lastSpecies = canonFormSpecies(lo.formSpecies);
+      else if (bare && lastSpecies) carrySpecies(lo, lastSpecies);
+      else lastSpecies = '';
       const lines = tagPageLines(lo.lineItems, page);
       const hasHeader = Object.values(header).some(v => joinKey(v));
       if (!lines.length && !hasHeader) return;
-      let at = findOrderForPage(header, orders, used);
+      let at = findOrderForPage(header, orders);
       if (at < 0) { orders.push({ label: lo.label || '', header, lineItems: [] }); at = orders.length - 1; }
       else fillHeader(orders[at].header, header);
       orders[at].lineItems.push(...lines);
-      used.add(at);
+      notePo(orders[at], lo.header);
     });
   });
   // A cover sheet with its own address but no lines is not an order.
@@ -3030,21 +3092,96 @@ function stitchPages(pages, results) {
 
 const pageFacts = (r) => {
   const los = toLogicalOrders(r), uniq = (f) => [...new Set(los.map(f).filter(Boolean))].join(' / ');
-  return { po: uniq(lo => (lo.header || {}).po), species: uniq(lo => lo.formSpecies) };
+  return { po: uniq(lo => (lo.header || {}).po), species: uniq(lo => lo.formSpecies),
+    skipped: los.reduce((n, lo) => n + (parseInt(lo.crossedOutLines, 10) || 0), 0) };
 };
-// Two orders that look like one: same customer and ship-to, and POs close
-// enough to be one handwritten word read two ways. Suggested, never done
-// automatically: different POs stay separate unless the operator combines.
-function lookAlikeOrders() {
-  const o = state.logicalOrders;
-  for (let a = 0; a < o.length; a++) for (let b = a + 1; b < o.length; b++) {
-    const x = joinKey(o[a].header.po), y = joinKey(o[b].header.po);
-    if (!x || !y || headersConflict({ ...o[a].header, po: '' }, { ...o[b].header, po: '' })) continue;
-    if (!joinKey(o[a].header.billStreet) || !joinKey(o[b].header.billStreet)) continue;
-    if (x.replace(/\D/g, '') === y.replace(/\D/g, '') && levenshtein(x, y) <= 2 && Math.min(x.length, y.length) >= 4) return [a, b];
-  }
-  return null;
+/* ---- counting blacked-out rows without the AI ----
+   Draws the page and measures ink: a row under a marker bar is mostly black.
+   Used only to warn, never to add or drop a line. Two bars that touch count as
+   one, so it can come up short but rarely over. Any failure = no opinion. */
+const PDFJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let pdfjsLoading = null;
+function loadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (!pdfjsLoading) pdfjsLoading = new Promise((ok, no) => {
+    const el = document.createElement('script');
+    el.src = PDFJS_BASE + 'pdf.min.js';
+    el.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.js'; ok(window.pdfjsLib); };
+    el.onerror = () => { pdfjsLoading = null; no(new Error('pdf.js did not load')); };
+    document.head.appendChild(el);
+  });
+  return pdfjsLoading;
 }
+function countBarsInImage(rgba, w, h) {
+  // 1 = ink. Summed-area table so any box's ink share is four lookups.
+  const S = new Uint32Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) for (let x = 0, run = 0; x < w; x++) {
+    const p = (y * w + x) * 4;
+    run += (rgba[p] * 3 + rgba[p + 1] * 6 + rgba[p + 2]) < 1280 ? 1 : 0;
+    S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + run;
+  }
+  const rx = Math.round(w * 0.035), ry = Math.max(3, Math.round(h * 0.0039));
+  const dark = (x, y) => {
+    const x0 = Math.max(0, x - rx), x1 = Math.min(w, x + rx + 1), y0 = Math.max(0, y - ry), y1 = Math.min(h, y + ry + 1);
+    return (S[y1 * (w + 1) + x1] - S[y0 * (w + 1) + x1] - S[y1 * (w + 1) + x0] + S[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0)) > 0.5;
+  };
+  const step = 4, a = Math.round(w * 0.087), z = Math.round(w * 0.52);
+  const bands = [];
+  let start = -1;
+  for (let y = 0; y <= h; y++) {
+    let n = 0, all = 0;
+    if (y < h) {
+      for (let x = a; x < z; x += step) if (dark(x, y)) n++;
+    }
+    const on = n * step > (z - a) * 0.44;
+    if (on && start < 0) start = y;
+    if (!on && start >= 0) {
+      if (y - start > h * 0.0019) {
+        const mid = (start + y) >> 1;
+        for (let x = 0; x < w; x += step) if (dark(x, mid)) all++;
+        bands.push({ y: start / h, width: all * step / w });
+      }
+      start = -1;
+    }
+  }
+  // The order form's own black INVOICE TO / SHIP TO bar marks page 1 of a form;
+  // its line grid starts at the middle. Page 2 forms start near the top.
+  const formTop = bands.some(b => b.y > 0.1 && b.y < 0.26 && b.width > 0.8);
+  return bands.filter(b => b.y > (formTop ? 0.5 : 0.22) && b.width < 0.9).length;
+}
+async function countBarsOnPage(page) {
+  const f = page.files[0];
+  if (!f || f.kind !== 'pdf') return 0;     // photos have shadows; scans don't
+  const lib = await loadPdfJs();
+  const raw = atob(f.dataUrl.split(',')[1]);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const doc = await lib.getDocument({ data: bytes }).promise;
+  try {
+    const pg = await doc.getPage(page.focus || 1);
+    const base = pg.getViewport({ scale: 1 });
+    const vp = pg.getViewport({ scale: 864 / base.width });
+    const c = document.createElement('canvas');
+    c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: g, viewport: vp }).promise;
+    return countBarsInImage(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+  } finally { doc.destroy(); }
+}
+// One page after another, alongside the AI reads. Gives up after 30 seconds so
+// it can never hold up an order.
+function countBarsInBackground(pages) {
+  const deadline = new Promise(r => setTimeout(() => r(0), 30000));
+  let chain = Promise.resolve();
+  pages.forEach(p => {
+    const job = chain.then(() => countBarsOnPage(p)).catch(e => { console.warn('[bars]', p.label, e); return 0; });
+    chain = job;
+    p.bars = Promise.race([job, deadline]);
+  });
+}
+const barWarning = (where, bars, skipped) =>
+  `The tool sees at least ${bars} blacked-out line${bars === 1 ? '' : 's'} on ${where}, but the AI reported skipping ${skipped}. Make sure no crossed-out line came back.`;
 
 let pageKeySeq = 0;
 function reportPages(pages, results, total) {
@@ -3073,18 +3210,29 @@ async function readUpload(key, files, text, instructions, onProgress, unitName) 
     const results = await readPages(key, pages, instructions, onProgress);
     // Bad key, no credit...: every page fails the same way. Say that instead.
     if (results.every(r => r.error)) throw results[0].error;
+    const bars = await Promise.all(pages.map(p => p.bars));
     reportPages(pages, results, pages.length);
-    return { logicalOrders: stitchPages(pages, results) };
+    pages.forEach((p, i) => { p.barCount = bars[i] || 0; });
+    return { logicalOrders: addPoNotices(stitchPages(pages, results)) };
+  };
+  if (pages) countBarsInBackground(pages);
+  const single = async (r) => {
+    const g = groupByShipTo(r);
+    addPoNotices(g.logicalOrders);
+    const skipped = toLogicalOrders(r).reduce((n, lo) => n + (parseInt(lo.crossedOutLines, 10) || 0), 0);
+    const bars = pages ? (await Promise.all(pages.map(p => p.bars))).reduce((n, x) => n + (x || 0), 0) : 0;
+    if (bars > skipped) state.notices.push(barWarning('this order', bars, skipped));
+    return g;
   };
   if (pages && pages.length >= PAGEWISE_MIN_PAGES) return byPage();
   const canPage = pages && pages.length > 1;
   try {
     const r = await callClaudeVision(key, files, text, instructions);
-    if (!r._salvageWarning || !canPage) return r;
+    if (!r._salvageWarning || !canPage) return single(r);
   } catch (e) {
     if (e.kind !== 'bad-reply') throw e;
     // One page or no way to split: one fresh try before giving up.
-    if (!canPage) return callClaudeVision(key, files, text, instructions);
+    if (!canPage) return single(await callClaudeVision(key, files, text, instructions));
   }
   return byPage();
 }
@@ -3098,10 +3246,13 @@ function renderPageStrip() {
   const el = document.getElementById('wsPages');
   if (!el) return;
   const rep = state.pageReport || [];
-  el.classList.toggle('hidden', !rep.length && !state.readWarning);
+  const notices = state.notices || [];
+  el.classList.toggle('hidden', !rep.length && !state.readWarning && !notices.length);
   let html = '';
   if (state.readWarning) html += `<div class="pg-alert"><span>⚠ ${escapeHtml(state.readWarning)}</span></div>`;
+  notices.forEach(n => { html += `<div class="pg-alert soft"><span>${escapeHtml(n)}</span></div>`; });
   rep.forEach((p, i) => {
+    if (!p.error && p.page && p.page.barCount > (p.skipped || 0)) html += `<div class="pg-alert soft"><span>${escapeHtml(barWarning(p.label, p.page.barCount, p.skipped || 0))}</span></div>`;
     if (p.error) {
       html += `<div class="pg-alert"><span><b>${escapeHtml(p.label)} was NOT read.</b> Its lines are missing from this order. ${escapeHtml(p.error)}</span><button type="button" data-pg-retry="${i}"${p.busy ? ' disabled' : ''}>${p.busy ? 'Reading…' : 'Read this page again'}</button></div>`;
     } else if (p.note) {
@@ -3110,11 +3261,6 @@ function renderPageStrip() {
       html += `<div class="pg-alert soft"><span><b>${escapeHtml(p.label)}:</b> the AI counted ${p.rows} rows but listed ${p.read}. Check this page against the paper.</span></div>`;
     }
   });
-  const alike = rep.length && lookAlikeOrders();
-  if (alike) {
-    const [a, b] = alike.map(i => state.logicalOrders[i].header.po);
-    html += `<div class="pg-alert soft"><span>Two orders here have the same customer and ship-to, and their POs look alike: <b>${escapeHtml(a)}</b> and <b>${escapeHtml(b)}</b>. If that is one PO read two ways, combine them.</span><button type="button" data-pg-combine="${alike.join(',')}">Combine them</button></div>`;
-  }
   if (rep.length) {
     html += '<span class="lead" title="Compare these counts with the paper">Lines read per page</span>';
     rep.forEach((p, i) => {
@@ -3139,19 +3285,18 @@ async function retryPage(i) {
     const r = await readOnePage(key, p.page, p.total, state.operatorInstructionsSnapshot);
     if (state.pageReport !== report) return;          // a new upload started meanwhile
     saveHeaderToActiveOrder();
-    const used = new Set();
     toLogicalOrders(r).forEach(lo => {
       const header = cleanShipSameAsBill({ ...(lo.header || {}) });
       const fresh = normalizeLines(tagPageLines(lo.lineItems, p.page));
       if (!fresh.length) return;
-      let at = findOrderForPage(header, state.logicalOrders, used);
+      let at = findOrderForPage(header, state.logicalOrders);
       if (at < 0) {
         const o = makeLogicalOrder(lo.label || p.label);
         o.header = header; o.originalLines = [];
         state.logicalOrders.push(o);
         at = state.logicalOrders.length - 1;
       } else fillHeader(state.logicalOrders[at].header, header);
-      used.add(at);
+      checkCustomerDoors(fresh, state.logicalOrders[at].header);
       const o = state.logicalOrders[at];
       const base = o.lines.length;
       o.lines.push(...fresh);
@@ -3177,8 +3322,6 @@ async function retryPage(i) {
 document.getElementById('wsPages').addEventListener('click', (e) => {
   const again = e.target.closest('[data-pg-retry]');
   if (again) { retryPage(+again.dataset.pgRetry); return; }
-  const comb = e.target.closest('[data-pg-combine]');
-  if (comb) { mergeLogicalOrders(comb.dataset.pgCombine.split(',').map(Number)); renderPageStrip(); return; }
   const chip = e.target.closest('[data-pg]');
   if (!chip) return;
   const p = state.pageReport[+chip.dataset.pg];
@@ -3314,6 +3457,18 @@ CB (Color Block) — SPECIAL CASE: The bare SKU "CB" is a single-finish color bl
 - Leave doorStyle empty
 - The tool routes CB lines into the Paint Parts or Stain Parts bucket based on finishType
 - CBs follow the EXACT same species×finish rules as Sample Doors. The same finish can't go on every species. For example: Mystic Beige is Cherry-only; Antique White/Bayou Mist/Wheat are NOT available on Cherry; Driftwood is NOT on Red Oak; Wheat is only on White Oak/Rift White Oak. Capture what the dealer wrote (so the rep gets the correct flag), but expect the tool to flag invalid combinations for the operator to resolve.
+
+CROSSED-OUT LINES — DO NOT EXTRACT THEM:
+A line covered by a thick marker bar, or with a line drawn through the whole row, has been cancelled. Skip it completely, even when parts of the words are still readable above, below or beside the bar. Never rebuild a cancelled line from the scraps you can see. On some forms most of the lines are cancelled; only the clean rows are ordered.
+- Count the cancelled lines on the page and return the number as "crossedOutLines" (0 if none). Do not count them in rowsOnPage or qtyColumn.
+- If ONLY the finish (or only the door style) is crossed out and a new one is written beside it, the line IS ordered: use the new value ("EXPRESSO" scribbled out, "PECAN" written next to it → finish Pecan). No note needed.
+- If you can't tell whether a line is cancelled (a thin stroke touches one word), include it, set confidence to "low" and add the note "This line may be crossed out. Check the paper."
+
+HANDWRITTEN FORM HEADINGS:
+- A title such as "MAPLE SAMPLE DOORS" at the top names the species for that page and means every line is sku "SD", even with no SKU written.
+- "CLEAR HICKORY" / "CLEAR HICK" is the species Hickory, not Knotty Hickory. "RED OAK" is Oak.
+- "RR" written in the FINISHED ENDS column is the door style variant for that line. "SRP" there is part of the door style name (Oxford SRP, Meridian SRP).
+- Cabinet SKUs (FBM, 3DB18, B24, W3030 ...) are not samples. Return them with the SKU exactly as written.
 
 QUANTITY MARK-OUTS: Handwritten orders sometimes have crossed-out or scribbled-over quantities (e.g., a "2" with "3" written next to or over it). When you see ANY indication of a markout, correction, or unclear digit in the qty field:
 - Use your best interpretation of the FINAL written value (usually the most recent / clearer mark)
@@ -3470,20 +3625,13 @@ WHEN THE PASTED TEXT CONTAINS TWO SEPARATE ORDERS: A single pasted block often c
 When you see these signals, split into MULTIPLE logical orders using the same rules as multi-page uploads.
 
 MULTIPLE LOGICAL ORDERS IN ONE UPLOAD — CRITICAL:
-A single upload may contain MULTIPLE independent orders that must be processed separately. Each is a "logical order" with its own PO#, ship-to address, and line items. Detect this when you see EITHER signal:
-- Different PO numbers on different pages (e.g. "Samples - SanRamon" on page 1, "Samples - Roseville" on page 2)
-- Different shipping addresses on different pages (different street, different city, different state, etc.)
+One upload is normally ONE order, even when its pages have different PO numbers, job names, species or dates. Dealers often give every species page its own PO; those pages still belong together. Put all of their lines in ONE entry in the "logicalOrders" array and use the FIRST page's PO in the header.
 
-When EITHER signal is present, output ONE entry in the "logicalOrders" array per distinct logical order:
-- Page 1 lines go in the first logical order (with page 1's PO/ship-to header)
-- Page 2 lines go in the second logical order (with page 2's PO/ship-to header)
-- Page 3 lines go in the third logical order (with page 3's PO/ship-to header)
+The ONLY reason to output more than one logical order is a different SHIP-TO LOCATION: a different street, city, state, or a different named place to ship to. Then output one entry per ship-to location, each with the lines that go there and its ship fields filled in. If a PO or job name is the only place a ship-to location is written (e.g. "Samples - San Ramon" and "Samples - Roseville", each with its own address or branch), put that place in shipCity so the orders can be told apart.
 
-When the upload has ONE PO and ONE ship-to across all pages (the common case — typical single dealer order), output exactly ONE entry in the "logicalOrders" array, even if it spans multiple pages.
+NEVER put lines that ship to DIFFERENT places in the same logical order. That sends doors to the wrong address.
 
-HARD RULE — NEVER MERGE LINES FROM DIFFERENT POs OR DIFFERENT SHIP-TOs INTO THE SAME LOGICAL ORDER. Getting this wrong sends doors to the wrong address in production. When in doubt, split into separate logical orders.
-
-Label each logical order with a short tab-friendly string (under 30 chars). Use the most identifying piece of info: PO suffix ("SanRamon"), or ship-to city ("San Ramon"), or both ("SanRamon - San Ramon"). The operator needs to recognize at a glance which order is which.
+Label each logical order with a short tab-friendly string (under 30 chars). Use the ship-to city or place ("San Ramon"). The operator needs to recognize at a glance which order is which.
 
 KEEP THE REPLY SHORT — THIS MATTERS ON LARGE ORDERS:
 - Start your reply with { immediately. Never describe the pages, think out loud, or transcribe first.
@@ -3515,6 +3663,7 @@ Output ONLY valid JSON. No markdown, no prose, no code fences. The full set of a
       },
       "formSpecies": "species selected in the form's WOOD SPECIES box, or omit if none",
       "qtyColumn": ["10", "10", "1"],
+      "crossedOutLines": 0,
       "doorSize": "size written for all the doors on the page, e.g. '14 1/2 x 23 1/4', or omit if none",
       "lineItems": [
         {
@@ -3911,7 +4060,7 @@ function normalizeLines(rawLines) {
     const variantInfo = extractDoorStyleVariant(fsfkInfo.cleanedStyle, l.doorStyleVariant);
     // Apply door style aliases (e.g., "Salem (Slab)" -> "Salem")
     let doorStyle = variantInfo.cleanedStyle;
-    const aliasKey = (doorStyle || '').toLowerCase().trim();
+    const aliasKey = (doorStyle || '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
     if (DOOR_STYLE_ALIASES[aliasKey]) {
       doorStyle = DOOR_STYLE_ALIASES[aliasKey];
     }
@@ -3930,8 +4079,13 @@ function normalizeLines(rawLines) {
         // Pick the candidate list based on SKU: FSFK uses Elite styles,
         // everything else uses the main catalog.
         const candidates = skuUp === 'FSFK' ? ELITE_DOOR_STYLES : DOOR_STYLES;
-        const isExactCatalog = candidates.some(c => c.toLowerCase() === doorStyle.toLowerCase());
-        if (!isExactCatalog) {
+        // Same name, different spacing or case ("GULF BREEZE", "FAIRMONT"): use
+        // the catalog's spelling. Nothing was misspelled, so no check. (Until
+        // 2026-12-23 "Gulf Breeze" was recognized here but never converted, and
+        // then flagged as not in the catalog.)
+        const sameName = candidates.find(c => fuzzyNormalize(c) === fuzzyNormalize(doorStyle));
+        if (sameName) doorStyle = sameName;
+        if (!sameName) {
           const fm = fuzzyMatch(doorStyle, candidates);
           if (fm && !fm.exact && !fm.ambiguous) {
             // Obvious single-candidate misspelling — auto-correct AND record the
@@ -3977,7 +4131,7 @@ function normalizeLines(rawLines) {
     if (cbFinishName) {
       const want = cbFinishName.trim().replace(/\s+/g, ' ').toLowerCase();
       const canon = [...STAIN_FINISHES, ...PAINT_FINISHES, ...TRANSLUCENT_FINISHES]
-        .find(f => f.toLowerCase() === want);
+        .find(f => f.toLowerCase() === want || fuzzyNormalize(f) === fuzzyNormalize(want));
       if (canon) cbFinishName = canon;
       else cbFinishName = cbFinishName.trim();
     }
@@ -4658,6 +4812,13 @@ function formatFinishRecommendation(doorStyle, species, requestedFinishName) {
   return parts.length ? ' ' + parts.join(' ') : '';
 }
 
+// Doors, kits, color blocks and sample parts. Anything else on a sample order
+// (FBM, 3DB18 ...) is a cabinet that belongs on a regular order.
+function isSampleProduct(sku) {
+  const s = baseSku(sku);
+  return WS_DOOR_SKUS.includes(s) || NON_DOOR_SKUS.includes(s) || s === 'ES-LIT' || /^(CBSET|DDU)/.test(s);
+}
+
 function getFlagReasons(line) {
   const reasons = [];
   if (line.isNonDoor) return reasons;  // skipped lines aren't flagged
@@ -4682,6 +4843,9 @@ function getFlagReasons(line) {
   const sized = parseSizedNdr(line.sku);
   if (sized && !sized.known) {
     reasons.push(`The size in ${line.sku} uses a letter that isn't on the size chart (${Object.keys(NDR_SIZE_LETTERS).join(', ')}), so the door can't be priced. Check the SKU.`);
+  }
+  if (isPart && !isSampleProduct(sku)) {
+    reasons.push(`${line.sku} isn't a sample product${lookupPrice(sku) !== null ? ' (it is a cabinet or part from the price book)' : ''}. This tool only splits samples and won't print its door style, species or finish. Key it as a regular order and skip it here.`);
   }
   if (!sku) {
     reasons.push('Missing SKU — pick SD, FSFK, or a Part SKU like DDU54, LIT, etc.');
@@ -5942,7 +6106,7 @@ function setStage(stage) {
   if (stage === 'review') { wsSyncBarHeight(); wsQueueChrome(); }
 }
 function wsResetView() {
-  if (!state.logicalOrders.length) { state.pageReport = []; state.readWarning = ''; }
+  if (!state.logicalOrders.length) { state.pageReport = []; state.readWarning = ''; state.notices = []; }
   renderPageStrip();
   // On a laptop-width screen the split preview starts folded to one line so
   // the lines get the room; every line still shows its order number.
@@ -6421,7 +6585,8 @@ document.getElementById('downloadReportBtn').addEventListener('click', () => {
     `# Lines manually skipped: ${state.lines.filter(l => l.isNonDoor).length}`,
     `# Lines deleted: ${deleted.length}`,
     ...(state.pageReport || []).map(p => `# ${p.label}: ${p.error ? 'NOT READ' : `${p.read} lines read`}` +
-      (p.po ? ` / PO read as "${p.po}"` : '') + (p.species ? ` / species box read as "${p.species}"` : '')),
+      (p.po ? ` / PO read as "${p.po}"` : '') + (p.species ? ` / species box read as "${p.species}"` : '') +
+      (p.skipped || (p.page && p.page.barCount) ? ` / crossed-out lines: AI skipped ${p.skipped || 0}, tool counted ${(p.page && p.page.barCount) || 0}` : '')),
     '',
   ].join('\n');
 
@@ -6496,8 +6661,8 @@ document.getElementById('generateAllOrdersBtn').addEventListener('click', async 
       const basePO = (order.header.po || 'order').trim();
       groups.forEach((g, gi) => {
         if (gi > 0) doc.addPage();
-        const subOrderPO = computeSubOrderPO(basePO, gi + 1, groups.length);
-        renderFormIntoPdf(doc, g, gi + 1, groups.length, subOrderPO);
+        const thisPO = subOrderPO(basePO, gi + 1, groups.length);
+        renderFormIntoPdf(doc, g, gi + 1, groups.length, thisPO);
       });
       const safeName = (order.label || `Order_${i + 1}`).replace(/[^a-z0-9]/gi, '_');
       const poSlug = basePO.replace(/[^a-z0-9]/gi, '_');
@@ -6963,7 +7128,7 @@ function renderSuborders(groups) {
     // Preview the per-suborder PO# so the operator sees what PO will appear
     // on each generated PDF before downloading.
     const basePOForPreview = (document.getElementById('hPO').value || '').trim();
-    const previewPO = computeSubOrderPO(basePOForPreview, i + 1, groups.length);
+    const previewPO = subOrderPO(basePOForPreview, i + 1, groups.length);
     const poLine = basePOForPreview
       ? `<div style="font-size:11px; color:var(--muted); margin-top:2px;">PO #: <strong style="color:var(--ink);">${escapeHtml(previewPO)}</strong></div>`
       : '';
@@ -7009,8 +7174,8 @@ document.getElementById('downloadAllBtn').addEventListener('click', () => {
   const basePO = (document.getElementById('hPO').value || 'order').trim();
   state.splitGroups.forEach((g, i) => {
     if (i > 0) doc.addPage();
-    const subOrderPO = computeSubOrderPO(basePO, i + 1, state.splitGroups.length);
-    renderFormIntoPdf(doc, g, i + 1, state.splitGroups.length, subOrderPO);
+    const thisPO = subOrderPO(basePO, i + 1, state.splitGroups.length);
+    renderFormIntoPdf(doc, g, i + 1, state.splitGroups.length, thisPO);
   });
   const po = basePO.replace(/[^a-z0-9]/gi,'_');
   doc.save(`split_orders_${po}.pdf`);
@@ -7063,6 +7228,26 @@ document.getElementById('downloadAllSeparateBtn').addEventListener('click', asyn
 //   computeSubOrderPO("IC050726SW", 12, 12) -> "IC050726SW-12"
 //   computeSubOrderPO("IC050726SWXYZ", 1, 12) -> "IC050726SWX-01"  (truncated)
 //   computeSubOrderPO("", 1, 12) -> "ORDER-01"  (placeholder when no PO entered)
+// Never print the same PO on two split orders. When an upload has more than one
+// order (different ship-tos) and their numbers would run into each other, the
+// later order starts after the numbers already used.
+function subOrderPO(basePO, orderNum, totalOrders) {
+  return computeSubOrderPO(basePO, orderNum + poShift(state.currentOrderIndex), totalOrders);
+}
+function poShift(idx) {
+  const orders = state.logicalOrders;
+  if (orders.length < 2 || !(idx > 0)) return 0;
+  const taken = new Set();
+  for (let i = 0; i <= idx; i++) {
+    const n = splitOrders(orders[i].lines.filter(l => !l.isNonDoor)).length;
+    const pos = (shift) => Array.from({ length: n }, (_, k) => computeSubOrderPO(orders[i].header.po, k + 1 + shift, n).toUpperCase());
+    let shift = 0;
+    while (shift < 999 && pos(shift).some(p => taken.has(p))) shift++;
+    if (i === idx) return shift;
+    pos(shift).forEach(p => taken.add(p));
+  }
+  return 0;
+}
 function computeSubOrderPO(basePO, orderNum, totalOrders) {
   const MAX_LEN = 14;
   const trimmed = (basePO || '').trim();
@@ -7106,8 +7291,8 @@ function generatePdfForGroup(group, orderNum, totalOrders) {
   // body) and the same string is used in the filename so PDFs are traceable
   // back to the specific production order they represent.
   const basePO = (document.getElementById('hPO').value || 'order').trim();
-  const subOrderPO = computeSubOrderPO(basePO, orderNum, totalOrders);
-  renderFormIntoPdf(doc, group, orderNum, totalOrders, subOrderPO);
+  const thisPO = subOrderPO(basePO, orderNum, totalOrders);
+  renderFormIntoPdf(doc, group, orderNum, totalOrders, thisPO);
 
   // Build a clean, descriptive filename:
   //   {subOrderPO} - {orderNum}of{totalOrders} - {type} - {characteristics}.pdf
@@ -7117,7 +7302,7 @@ function generatePdfForGroup(group, orderNum, totalOrders) {
   //   "ORD000003 - 03of23 - SD - Maple Paint.pdf"
   //   "IC050726SW-12 - 12of23 - SD - Atlantis Maple Paint HW Black Distress.pdf"
   //   "ORD000022 - 22of23 - Parts Paint.pdf"
-  const po = subOrderPO;
+  const po = thisPO;
 
   // Filter out NONE / empty values so they don't appear in filenames
   const meaningful = (v) => {
@@ -7184,7 +7369,7 @@ function generatePdfForGroup(group, orderNum, totalOrders) {
    PDF GENERATION — mimic Integrity Cabinets order form layout
    ============================================================ */
 
-function renderFormIntoPdf(doc, group, orderNum, totalOrders, subOrderPO) {
+function renderFormIntoPdf(doc, group, orderNum, totalOrders, printPO) {
   const PAGE_W = 612; // 8.5"
   const PAGE_H = 792; // 11"
   const MARGIN = 30;
@@ -7218,7 +7403,7 @@ function renderFormIntoPdf(doc, group, orderNum, totalOrders, subOrderPO) {
   // The PO# shown is the per-suborder sequenced PO (e.g. "ORD000003" or
   // "IC050726SW-03"), NOT the raw base PO the dealer entered. This makes each
   // generated PDF uniquely traceable end-to-end in production.
-  const displayPO = subOrderPO || document.getElementById('hPO').value;
+  const displayPO = printPO || document.getElementById('hPO').value;
   const headerFields = [
     ['Alpha Code / Acct', document.getElementById('hAlpha').value, 'PO #', displayPO],
     ['Designer', document.getElementById('hDesigner').value, 'Job Name', document.getElementById('hJob').value],
