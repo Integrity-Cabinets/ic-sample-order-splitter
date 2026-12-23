@@ -2047,6 +2047,7 @@ async function runExtraction() {
     state.pageReport = [];
     state.readWarning = '';
     state.notices = [];
+    state.aiCost = 0;
 
     // Parse Excel files first (free, fast, deterministic). All Excel files
     // merge into a single logical order since Excel forms are single-PO.
@@ -2242,7 +2243,7 @@ async function runExtraction() {
     } else if (orderCount > 1) {
       setStatus(`Ready for review — ${orderCount} separate orders detected, ${totalLines} total lines`);
     } else {
-      setStatus(`Ready for review — ${totalLines} lines extracted`);
+      setStatus(`Ready for review — ${totalLines} lines extracted${state.aiCost ? ' · ' + aiCostText() : ''}`);
     }
 
     wsResetView();
@@ -3729,10 +3730,8 @@ ${operatorInstructions.trim()}
   });
 
   const body = {
-    model: "claude-sonnet-4-6",
-    // 32K tokens handles ~150 detailed line items comfortably. The previous
-    // 16K cap was getting truncated on 80+ line orders.
-    max_tokens: 32000,
+    model: aiModelInUse,
+    ...AI_READ,
     // Cached: a page-by-page read sends these same instructions once per page.
     system: [{ type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content }]
@@ -3741,11 +3740,38 @@ ${operatorInstructions.trim()}
   return parseOrderReply(await postToClaude(apiKey, body));
 }
 
+/* ---- which AI model reads the orders (switched from Sonnet 4.6, 2026-12-23) ----
+   The model only READS. Every rule (species, finishes, splitting, pricing) is
+   code in this file and does not change with the model.
+   To go back: set AI_MODEL to AI_FALLBACK_MODEL. */
+const AI_MODEL = 'claude-sonnet-5-6';
+const AI_FALLBACK_MODEL = 'claude-sonnet-4-6';   // used only if the key can't use AI_MODEL
+// This model always thinks before it answers, and that thinking counts toward
+// max_tokens, so the limits leave room for it.
+const AI_READ = { max_tokens: 48000, output_config: { effort: 'medium' } };
+const AI_REEXAMINE = { max_tokens: 32000, output_config: { effort: 'high' } };
+// Dollars per million tokens: input, output, cache write, cache read
+const AI_PRICES = {
+  'claude-sonnet-5-6': [2, 10, 2.5, 0.10],
+  'claude-sonnet-4-6': [3, 15, 3.75, 0.30]
+};
+let aiModelInUse = AI_MODEL;
+// Running cost of the AI calls for the order on screen, from the token counts
+// the API returns with each reply.
+function addAiCost(model, usage) {
+  const p = AI_PRICES[model];
+  if (!p || !usage) return;
+  state.aiCost = (state.aiCost || 0) + ((usage.input_tokens || 0) * p[0] + (usage.output_tokens || 0) * p[1] +
+    (usage.cache_creation_input_tokens || 0) * p[2] + (usage.cache_read_input_tokens || 0) * p[3]) / 1e6;
+}
+const aiCostText = () => state.aiCost ? `AI cost $${state.aiCost < 0.01 ? state.aiCost.toFixed(3) : state.aiCost.toFixed(2)}` : '';
+
 // Send one request. Busy / rate-limited / dropped connections are retried
 // (up to 3 tries in all); anything else is reported as it is.
 async function postToClaude(apiKey, body) {
   const MAX_TRIES = 3;
   for (let attempt = 1; ; attempt++) {
+    body.model = aiModelInUse;
     let resp = null, netErr = null;
     try {
       resp = await fetch("https://api.anthropic.com/v1/messages", {
@@ -3758,7 +3784,21 @@ async function postToClaude(apiKey, body) {
         },
         body: JSON.stringify(body)
       });
-      if (resp.ok) return await resp.json();
+      if (resp.ok) {
+        const data = await resp.json();
+        addAiCost(body.model, data.usage);
+        return data;
+      }
+      // This key can't use the new model: carry on with the previous one and say so.
+      if (resp.status === 404 && body.model !== AI_FALLBACK_MODEL) {
+        console.warn('[ai]', body.model, 'is not available for this key:', await resp.text());
+        if (aiModelInUse !== AI_FALLBACK_MODEL) {
+          aiModelInUse = AI_FALLBACK_MODEL;
+          (state.notices = state.notices || []).push('This API key could not use the newer AI model (Sonnet 5.6), so this order was read with the previous one (Sonnet 4.6). Check the key in the Anthropic console.');
+        }
+        attempt--;
+        continue;
+      }
     } catch (e) { netErr = e; }
     const retryable = netErr || [408, 429, 500, 502, 503, 504, 529].includes(resp.status);
     if (!retryable || attempt >= MAX_TRIES) {
@@ -6395,27 +6435,14 @@ No other text, no preamble, no markdown fences — just the JSON.`;
     }
     content.push({ type: "text", text: reExamPrompt });
 
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-        "anthropic-dangerous-direct-browser-access": "true"
-      },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-6",
-        max_tokens: 8000,
-        messages: [{ role: "user", content }]
-      })
+    const data = await postToClaude(apiKey, {
+      model: aiModelInUse,
+      ...AI_REEXAMINE,
+      messages: [{ role: "user", content }]
     });
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`API error ${response.status}: ${errText.substring(0, 200)}`);
-    }
-    const data = await response.json();
-    const textBlock = data.content.find(b => b.type === 'text');
-    if (!textBlock) throw new Error('No text response from API');
+    if (data.stop_reason === 'max_tokens') throw new Error('The AI ran out of room. Select fewer lines and try again.');
+    const textBlock = { text: (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('') };
+    if (!textBlock.text.trim()) throw new Error('No text response from API');
     let jsonStr = textBlock.text.trim();
     jsonStr = jsonStr.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
     let result;
@@ -6584,6 +6611,7 @@ document.getElementById('downloadReportBtn').addEventListener('click', () => {
     `# Lines approved with override: ${state.lines.filter(l => l.approved).length}`,
     `# Lines manually skipped: ${state.lines.filter(l => l.isNonDoor).length}`,
     `# Lines deleted: ${deleted.length}`,
+    ...(state.aiCost ? [`# AI model: ${aiModelInUse} / ${aiCostText()}`] : []),
     ...(state.pageReport || []).map(p => `# ${p.label}: ${p.error ? 'NOT READ' : `${p.read} lines read`}` +
       (p.po ? ` / PO read as "${p.po}"` : '') + (p.species ? ` / species box read as "${p.species}"` : '') +
       (p.skipped || (p.page && p.page.barCount) ? ` / crossed-out lines: AI skipped ${p.skipped || 0}, tool counted ${(p.page && p.page.barCount) || 0}` : '')),
