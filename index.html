@@ -15,6 +15,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <style>
   :root {
     --ink: #0e0e0e;
@@ -588,6 +589,19 @@
   .ws .order-tabs-container { margin: 12px 0 0; padding: 8px 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .ws .order-tabs-label { display: none; }
 
+  /* ---- pages: how many lines came off each page ---- */
+  .pg-strip { margin-top: 12px; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+  .pg-strip .lead { font-weight: 700; margin-right: 4px; }
+  .ws button.pg { background: #fff; border: 1px solid var(--line-soft); padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--ink); }
+  .ws button.pg b { font-variant-numeric: tabular-nums; }
+  .ws button.pg:hover { border-color: var(--ink); }
+  .ws button.pg.on { border-color: var(--accent-dark); box-shadow: inset 0 -3px 0 var(--accent); }
+  .ws button.pg.warn { background: #fdf4e3; border-color: var(--warn); color: #6b4100; }
+  .pg-alert { flex-basis: 100%; background: #fdecea; border-left: 4px solid #b3261e; color: #7a1610; padding: 8px 12px; font-size: 13px; display: flex; gap: 10px; align-items: center; }
+  .pg-alert.soft { background: #fdf4e3; border-color: var(--warn); color: #6b4100; }
+  .pg-alert span { flex: 1; }
+  .ws .pg-alert button { background: #fff; border: 1px solid currentColor; color: inherit; font-weight: 700; font-size: 12px; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
+
   /* ---- order header: one readable line, click to edit ---- */
   .hdr-strip {
     margin-top: 12px; border: 1px solid var(--line-soft); background: #fafaf7;
@@ -956,6 +970,9 @@
     </div>
 
     <!-- Order header: read it in one line, click to edit -->
+    <!-- Page-by-page read: line count per page, and anything that did not read -->
+    <div class="pg-strip hidden" id="wsPages"></div>
+
     <div class="hdr-strip" id="hdrStrip" role="button" tabindex="0" aria-expanded="false" title="Click to edit the order header"></div>
     <div class="hdr-panel hidden" id="hdrPanel">
       <h3>Order Header</h3>
@@ -1973,6 +1990,8 @@ async function runExtraction() {
     let aiLogicalOrders = [];          // [{label, header, lineItems}, ...]
     let excelMerged = null;            // {header, lineItems} or null
     let salvageWarning = null;
+    state.pageReport = [];
+    state.readWarning = '';
 
     // Parse Excel files first (free, fast, deterministic). All Excel files
     // merge into a single logical order since Excel forms are single-PO.
@@ -2032,18 +2051,6 @@ async function runExtraction() {
         showExtractError('Saved API key looks wrong — it should start with "sk-ant-". An admin will need to fix it.');
         return;
       }
-      // Normalizes any AI response into a logicalOrders array (handles the
-      // legacy single-order shape too).
-      const toLogicalOrders = (aiResult) => {
-        if (aiResult.logicalOrders && Array.isArray(aiResult.logicalOrders) && aiResult.logicalOrders.length > 0) {
-          return aiResult.logicalOrders;
-        }
-        if (aiResult.lineItems) {
-          return [{ label: '', header: aiResult.header || {}, lineItems: aiResult.lineItems }];
-        }
-        return [];
-      };
-
       const perFileEl = document.getElementById('perFileMode');
       const perFileMode = !!(perFileEl && perFileEl.checked && aiFiles.length > 1);
 
@@ -2059,7 +2066,7 @@ async function runExtraction() {
         setStatus(`Processing ${units.length} orders independently (0 of ${units.length} done)…`);
         setProgress(40);
         const settled = await Promise.allSettled(units.map(async (u) => {
-          const r = await callClaudeVision(key, u.files, u.text, operatorInstructions);
+          const r = await readUpload(key, u.files, u.text, operatorInstructions, null, u.name);
           done++;
           setStatus(`Processing ${units.length} orders independently (${done} of ${units.length} done)…`);
           setProgress(40 + Math.round(45 * done / units.length));
@@ -2095,9 +2102,12 @@ async function runExtraction() {
         // ---- SINGLE-CALL MODE (default) ----
         const label = aiFiles.length > 0 && pastedText.length > 0 ? 'PDF/images + pasted text'
                     : aiFiles.length > 0 ? 'PDF/images' : 'pasted text';
-        setStatus(`Sending ${label} to Claude API…`);
-        setProgress(50);
-        const aiResult = await callClaudeVision(key, aiFiles, pastedText, operatorInstructions);
+        setStatus(`Reading ${label}…`);
+        setProgress(30);
+        const aiResult = await readUpload(key, aiFiles, pastedText, operatorInstructions, (doneN, totalN) => {
+          setStatus(`Reading page by page: ${doneN} of ${totalN} pages done`);
+          setProgress(30 + Math.round(52 * doneN / totalN));
+        });
         console.log('[extract] AI returned:', aiResult);
         aiLogicalOrders = toLogicalOrders(aiResult);
         if (aiResult._salvageWarning) salvageWarning = aiResult._salvageWarning;
@@ -2117,7 +2127,7 @@ async function runExtraction() {
       for (let i = 0; i < aiLogicalOrders.length; i++) {
         const lo = aiLogicalOrders[i];
         const order = makeLogicalOrder(lo.label || `Order ${i + 1}`);
-        order.header = { ...(lo.header || {}) };
+        order.header = cleanShipSameAsBill({ ...(lo.header || {}) });
         let allLineItems = [...(lo.lineItems || [])];
         // Merge Excel into first order
         if (i === 0 && excelMerged) {
@@ -2143,7 +2153,8 @@ async function runExtraction() {
     setStatus('Parsing response…');
 
     if (state.logicalOrders.length === 0 || state.logicalOrders.every(o => o.lines.length === 0)) {
-      throw new Error('No line items found in any of the files.');
+      const why = state.pageReport.find(p => p.error);
+      throw new Error(why ? `None of the pages could be read. ${why.error}` : 'No line items found in any of the files.');
     }
 
     // Auto-flag any line with validation issues (including CBs, which have
@@ -2165,11 +2176,14 @@ async function runExtraction() {
     prefillReviewScreen({ header: state.logicalOrders[0].header });
     renderOrderTabs();   // new — render tabs UI if multi-order
 
+    state.readWarning = salvageWarning || '';
+    renderPageStrip();
+
     setProgress(100);
     const totalLines = state.logicalOrders.reduce((s, o) => s + o.lines.length, 0);
     const orderCount = state.logicalOrders.length;
     if (salvageWarning) {
-      setStatus(`⚠ ${salvageWarning}`);
+      setStatus('⚠ Read with warnings — see the note at the top');
     } else if (orderCount > 1) {
       setStatus(`Ready for review — ${orderCount} separate orders detected, ${totalLines} total lines`);
     } else {
@@ -2192,7 +2206,7 @@ async function runExtraction() {
     }
     showExtractError(msg);
   } finally {
-    extractBtn.disabled = state.files.length === 0;
+    extractBtn.disabled = state.files.length === 0 && getPastedText().length === 0;
     extractBtn.innerHTML = 'Extract Order Data';
     setTimeout(() => document.getElementById('extractProgress').classList.add('hidden'), 1500);
   }
@@ -2704,10 +2718,408 @@ function showExtractError(msg) {
 }
 
 /* ============================================================
+   PAGE-BY-PAGE READING (Dec 2026)
+   ------------------------------------------------------------
+   One reply covering a whole large order can run out of room or wander. From
+   4 pages up, each page is read in its own request and the results are put
+   back together in page order. Smaller uploads are still read in one go,
+   and switch to page by page only if that reply is cut off or unusable.
+   Reading only: no splitting or validity rule lives here.
+   ============================================================ */
+const PAGEWISE_MIN_PAGES = 4;
+const PAGES_AT_ONCE = 4;
+
+function toLogicalOrders(aiResult) {
+  if (!aiResult) return [];
+  if (Array.isArray(aiResult.logicalOrders) && aiResult.logicalOrders.length > 0) return aiResult.logicalOrders;
+  if (aiResult.lineItems) return [{ label: '', header: aiResult.header || {}, lineItems: aiResult.lineItems }];
+  return [];
+}
+
+// Break an upload into single pages. Each page: { label, files, focus }.
+// `focus` is set when the whole PDF has to be sent and the AI told which page
+// to read: fillable forms keep typed values outside the page itself, and
+// copying a page out could lose them. Returns null if a PDF can't be opened
+// (password, damage, library not loaded): the caller reads it in one go.
+async function splitIntoPages(files, pastedText) {
+  const pages = [];
+  const many = files.length > 1;
+  for (const f of files) {
+    const tag = many ? `${f.name}, ` : '';
+    if (f.kind === 'pdf') {
+      if (!window.PDFLib) return null;
+      try {
+        const src = await PDFLib.PDFDocument.load(f.dataUrl.split(',')[1], { updateMetadata: false });
+        const n = src.getPageCount();
+        const form = src.catalog.lookup(PDFLib.PDFName.of('AcroForm'));
+        const fields = form && form.lookup && form.lookup(PDFLib.PDFName.of('Fields'));
+        const fillable = !!(fields && fields.size && fields.size() > 0);
+        for (let i = 0; i < n; i++) {
+          let one = f;
+          if (n > 1 && !fillable) {
+            const doc = await PDFLib.PDFDocument.create();
+            const [pg] = await doc.copyPages(src, [i]);
+            doc.addPage(pg);
+            one = { ...f, dataUrl: await doc.saveAsBase64({ dataUri: true }) };
+          }
+          pages.push({ label: `${tag}Page ${i + 1}`, file: f.name, files: [one], text: '', focus: n > 1 && fillable ? i + 1 : 0 });
+        }
+      } catch (e) {
+        console.warn('[pages] could not split', f.name, e);
+        return null;
+      }
+    } else {
+      pages.push({ label: many ? f.name : 'Page 1', file: f.name, files: [f], text: '', focus: 0 });
+    }
+  }
+  if (pastedText && pastedText.trim()) pages.push({ label: 'Pasted text', file: '', files: [], text: pastedText, focus: 0 });
+  return pages;
+}
+
+function pageInstruction(page, total, contextLabels) {
+  return `This is ${page.label} of an upload with ${total} parts. Each part is being read separately.
+${page.focus ? `The attached PDF has several pages. List line items ONLY from page ${page.focus} of it. Use the other pages just for a door style, species, finish or column heading that carries over.\n` : ''}${contextLabels ? `The earlier page(s) attached first (${contextLabels}) are for CONTEXT ONLY: use them to find a door style, species, finish or column heading that carries over. Never output their line items.\n` : ''}Extract every line item on this one page, including anything written in the margins, above or below the printed grid, or squeezed in beside other rows. Those are real line items.
+
+Return the JSON object from your instructions with two extra fields FIRST:
+"rowsOnPage": how many line items are written on this page. Count them before you list them, margins included.
+"needsEarlierPage": true ONLY if this page's line items are missing a door style, species, finish or column meaning that must come from a heading on an earlier page. Otherwise false.
+If this page has no line items (cover sheet, terms, blank), return rowsOnPage 0 and one logical order with whatever header it has and an empty lineItems array.
+Return only the JSON.`;
+}
+
+// Read one page. An unusable or cut-off reply gets one fresh try; busy and
+// network errors are already retried inside the request itself.
+async function readOnePage(key, page, total, instructions, contextPages) {
+  const ctx = contextPages || [];
+  const files = [...ctx.flatMap(p => p.files), ...page.files];
+  const say = pageInstruction(page, total, ctx.map(p => p.label).join(', '));
+  let best = null, lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await callClaudeVision(key, files, page.text, instructions, say);
+      if (!r._salvageWarning) return r;
+      if (!best || pageLineCount(r) > pageLineCount(best)) best = r;
+    } catch (e) {
+      lastErr = e;
+      if (e.kind !== 'bad-reply') break;
+    }
+  }
+  if (best) return best;
+  throw lastErr;
+}
+const pageLineCount = (r) => toLogicalOrders(r).reduce((n, o) => n + (o.lineItems || []).length, 0);
+
+async function readPages(key, pages, instructions, onProgress) {
+  let next = 0, done = 0;
+  const total = pages.length;
+  const results = new Array(total);
+  const worker = async () => {
+    while (next < total) {
+      const i = next++;
+      try { results[i] = { value: await readOnePage(key, pages[i], total, instructions) }; }
+      catch (e) { console.error('[pages]', pages[i].label, e); results[i] = { error: e }; }
+      done++;
+      if (onProgress) onProgress(done, total);
+    }
+  };
+  if (onProgress) onProgress(0, total);
+  await Promise.all(Array.from({ length: Math.min(PAGES_AT_ONCE, total) }, worker));
+
+  // A page that leans on an earlier heading is read again with the pages back
+  // to that heading attached (3 at most).
+  for (let i = 1; i < total; i++) {
+    if (!results[i].value || !results[i].value.needsEarlierPage || pages[i].focus) continue;
+    let from = i - 1;
+    while (from > 0 && i - from < 3 && results[from].value && results[from].value.needsEarlierPage) from--;
+    try {
+      const again = await readOnePage(key, pages[i], total, instructions, pages.slice(from, i));
+      if (!again._salvageWarning || results[i].value._salvageWarning) results[i] = { value: again };
+    } catch (e) { console.warn('[pages] re-read with context failed, keeping the first read:', pages[i].label, e); }
+  }
+  return results;
+}
+
+/* ---- putting pages back together ---- */
+const joinKey = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// Same handwritten value read twice ("Shop" / "Snop")? Digits must agree
+// exactly, and so must the last character ("Samples A" / "Samples B").
+function sameHandwriting(a, b) {
+  a = joinKey(a); b = joinKey(b);
+  if (a === b) return true;
+  if (a.replace(/\D/g, '') !== b.replace(/\D/g, '') || a.slice(-1) !== b.slice(-1)) return false;
+  const len = Math.min(a.length, b.length);
+  return len >= 4 && levenshtein(a, b) <= Math.max(1, Math.floor(len * 0.15));
+}
+// "SAME AS BILLING ADDRESS" in the ship-to box means there is no ship-to.
+function cleanShipSameAsBill(h) {
+  const says = (v) => /^\W*same(\s+as\b.*)?\W*$/i.test(String(v || '').trim());
+  if (says(h.shipName) || says(h.shipStreet)) {
+    ['shipName', 'shipPhone', 'shipStreet', 'shipCity', 'shipState', 'shipZip', 'shipEmail'].forEach(k => { h[k] = ''; });
+  }
+  return h;
+}
+// Two pages belong to different orders when the PO, the ship-to or the
+// customer disagree. A blank on either side is not a disagreement.
+function headersConflict(a, b) {
+  const differ = (x, y) => !!joinKey(x) && !!joinKey(y) && !sameHandwriting(x, y);
+  const sameAcct = joinKey(a.alphaCode) && joinKey(a.alphaCode) === joinKey(b.alphaCode);
+  if (differ(a.po, b.po)) return true;
+  if (differ(a.billStreet, b.billStreet) || differ(a.billZip, b.billZip)) return true;
+  if (differ(a.shipStreet, b.shipStreet) || differ(a.shipZip, b.shipZip)) return true;
+  // One page names a ship-to, the other leaves it blank ("same as invoice").
+  // With the same PO on both that is one order; otherwise compare where each
+  // would actually ship.
+  const samePo = !!joinKey(a.po) && !!joinKey(b.po);
+  if (!samePo && differ(a.shipStreet || a.billStreet, b.shipStreet || b.billStreet)) return true;
+  return !sameAcct && differ(a.billName, b.billName);
+}
+// Which existing order a page's lines belong to: exact PO match first, then
+// the most recent order that doesn't disagree. -1 = it is a new order.
+function findOrderForPage(header, orders, used) {
+  const ok = (i) => !(used && used.has(i)) && !headersConflict(orders[i].header, header);
+  for (let i = orders.length - 1; i >= 0; i--) {
+    if (joinKey(header.po) && joinKey(orders[i].header.po) === joinKey(header.po) && ok(i)) return i;
+  }
+  for (let i = orders.length - 1; i >= 0; i--) if (ok(i)) return i;
+  return -1;
+}
+function fillHeader(into, from) {
+  // An address goes in as one block, never mixed from two pages.
+  const hadShip = !!(into.shipStreet || into.shipCity), hadBill = !!(into.billStreet || into.billCity);
+  Object.keys(from).forEach(k => {
+    if (into[k] || !from[k]) return;
+    if (hadShip && /^ship(Street|City|State|Zip)$/.test(k)) return;
+    if (hadBill && /^bill(Street|City|State|Zip)$/.test(k)) return;
+    into[k] = from[k];
+  });
+}
+function tagPageLines(items, page) {
+  return (items || []).map(l => {
+    const hint = String(l.sourceHint || '').replace(/\b(page|image)\s*#?\s*\d+\b[\s,:·-]*/ig, '').trim();
+    return { ...l, _page: page.key, sourceHint: hint ? `${page.label}, ${hint}` : page.label, sourceFile: page.file || '' };
+  });
+}
+function stitchPages(pages, results) {
+  const orders = [];
+  pages.forEach((page, i) => {
+    if (!results[i].value) return;
+    const used = new Set();   // two orders the AI separated on one page stay separate
+    toLogicalOrders(results[i].value).forEach(lo => {
+      const header = cleanShipSameAsBill({ ...(lo.header || {}) });
+      const lines = tagPageLines(lo.lineItems, page);
+      const hasHeader = Object.values(header).some(v => joinKey(v));
+      if (!lines.length && !hasHeader) return;
+      let at = findOrderForPage(header, orders, used);
+      if (at < 0) { orders.push({ label: lo.label || '', header, lineItems: [] }); at = orders.length - 1; }
+      else fillHeader(orders[at].header, header);
+      orders[at].lineItems.push(...lines);
+      used.add(at);
+    });
+  });
+  // A cover sheet with its own address but no lines is not an order.
+  return orders.filter((o, i, all) => o.lineItems.length || !all.some(x => x.lineItems.length));
+}
+
+let pageKeySeq = 0;
+function reportPages(pages, results, total) {
+  pages.forEach((p, i) => {
+    const r = results[i].value;
+    state.pageReport.push({
+      key: p.key, label: p.label, files: p.files, page: p, total,
+      read: r ? pageLineCount(r) : 0,
+      rows: r && Number.isFinite(+r.rowsOnPage) && r.rowsOnPage !== null ? +r.rowsOnPage : null,
+      note: r ? (r._salvageWarning || '') : '',
+      error: r ? '' : String((results[i].error && results[i].error.message) || results[i].error)
+    });
+  });
+}
+
+// Read an upload the best way for its size. Same return shape as
+// callClaudeVision, so callers don't care which way it went.
+async function readUpload(key, files, text, instructions, onProgress, unitName) {
+  const pages = await splitIntoPages(files, text);
+  if (pages) pages.forEach(p => {
+    p.key = 'p' + (++pageKeySeq);
+    if (unitName && !p.label.startsWith(unitName) && p.file) p.label = `${unitName}, ${p.label}`;
+  });
+  const byPage = async () => {
+    const results = await readPages(key, pages, instructions, onProgress);
+    // Bad key, no credit...: every page fails the same way. Say that instead.
+    if (results.every(r => r.error)) throw results[0].error;
+    reportPages(pages, results, pages.length);
+    return { logicalOrders: stitchPages(pages, results) };
+  };
+  if (pages && pages.length >= PAGEWISE_MIN_PAGES) return byPage();
+  const canPage = pages && pages.length > 1;
+  try {
+    const r = await callClaudeVision(key, files, text, instructions);
+    if (!r._salvageWarning || !canPage) return r;
+  } catch (e) {
+    if (e.kind !== 'bad-reply') throw e;
+    // One page or no way to split: one fresh try before giving up.
+    if (!canPage) return callClaudeVision(key, files, text, instructions);
+  }
+  return byPage();
+}
+
+/* ---- the page strip on the review screen ---- */
+const unreadPages = () => (state.pageReport || []).filter(p => p.error);
+function pageLinesByOrder(key) {
+  return state.logicalOrders.map(o => o.lines.reduce((a, l, i) => (l.sourcePage === key ? a.concat(i) : a), []));
+}
+function renderPageStrip() {
+  const el = document.getElementById('wsPages');
+  if (!el) return;
+  const rep = state.pageReport || [];
+  el.classList.toggle('hidden', !rep.length && !state.readWarning);
+  let html = '';
+  if (state.readWarning) html += `<div class="pg-alert"><span>⚠ ${escapeHtml(state.readWarning)}</span></div>`;
+  rep.forEach((p, i) => {
+    if (p.error) {
+      html += `<div class="pg-alert"><span><b>${escapeHtml(p.label)} was NOT read.</b> Its lines are missing from this order. ${escapeHtml(p.error)}</span><button type="button" data-pg-retry="${i}"${p.busy ? ' disabled' : ''}>${p.busy ? 'Reading…' : 'Read this page again'}</button></div>`;
+    } else if (p.note) {
+      html += `<div class="pg-alert"><span><b>${escapeHtml(p.label)}:</b> ${escapeHtml(p.note)}</span></div>`;
+    } else if (p.rows !== null && p.rows !== p.read) {
+      html += `<div class="pg-alert soft"><span><b>${escapeHtml(p.label)}:</b> the AI counted ${p.rows} rows but listed ${p.read}. Check this page against the paper.</span></div>`;
+    }
+  });
+  if (rep.length) {
+    html += '<span class="lead" title="Compare these counts with the paper">Lines read per page</span>';
+    rep.forEach((p, i) => {
+      if (p.error) return;
+      const n = pageLinesByOrder(p.key).reduce((a, x) => a + x.length, 0);
+      const on = ws.groupFilter && ws.groupFilterLabel === p.label ? ' on' : '';
+      const warn = p.note || (p.rows !== null && p.rows !== p.read) ? ' warn' : '';
+      html += `<button type="button" class="pg${on}${warn}" data-pg="${i}" title="Show only these lines">${escapeHtml(p.label)}: <b>${n}</b></button>`;
+    });
+    const total = state.logicalOrders.reduce((a, o) => a + o.lines.length, 0);
+    html += `<span style="color:var(--muted); margin-left:4px;">${total} in all</span>`;
+  }
+  el.innerHTML = html;
+}
+async function retryPage(i) {
+  const p = state.pageReport[i];
+  const key = (localStorage.getItem('ic_claude_key') || '').trim();
+  if (!p || p.busy || !key) return;
+  const report = state.pageReport;
+  p.busy = true; renderPageStrip();
+  try {
+    const r = await readOnePage(key, p.page, p.total, state.operatorInstructionsSnapshot);
+    if (state.pageReport !== report) return;          // a new upload started meanwhile
+    saveHeaderToActiveOrder();
+    const used = new Set();
+    toLogicalOrders(r).forEach(lo => {
+      const header = cleanShipSameAsBill({ ...(lo.header || {}) });
+      const fresh = normalizeLines(tagPageLines(lo.lineItems, p.page));
+      if (!fresh.length) return;
+      let at = findOrderForPage(header, state.logicalOrders, used);
+      if (at < 0) {
+        const o = makeLogicalOrder(lo.label || p.label);
+        o.header = header; o.originalLines = [];
+        state.logicalOrders.push(o);
+        at = state.logicalOrders.length - 1;
+      } else fillHeader(state.logicalOrders[at].header, header);
+      used.add(at);
+      const o = state.logicalOrders[at];
+      const base = o.lines.length;
+      o.lines.push(...fresh);
+      o.originalLines = (o.originalLines || []).concat(JSON.parse(JSON.stringify(fresh)));
+      fresh.forEach((l, k) => {
+        if (getFlagReasons(l).length || l.confidence === 'low' || l.confidence === 'medium') o.flags.add(base + k);
+      });
+    });
+    p.error = ''; p.note = r._salvageWarning || ''; p.read = pageLineCount(r);
+    p.rows = Number.isFinite(+r.rowsOnPage) && r.rowsOnPage !== null ? +r.rowsOnPage : null;
+    ws.undo = null;                                   // an older undo would drop these lines
+    syncCurrentOrderView();
+    prefillReviewScreen({ header: state.logicalOrders[state.currentOrderIndex].header });
+    renderLineTable(); renderOrderTabs(); updateFlagSummary();
+    wsToast(`${p.label} read: ${p.read} line${p.read === 1 ? '' : 's'} added at the end`, false);
+  } catch (e) {
+    p.error = String(e.message || e);
+  } finally {
+    p.busy = false;
+    renderPageStrip();
+  }
+}
+document.getElementById('wsPages').addEventListener('click', (e) => {
+  const again = e.target.closest('[data-pg-retry]');
+  if (again) { retryPage(+again.dataset.pgRetry); return; }
+  const chip = e.target.closest('[data-pg]');
+  if (!chip) return;
+  const p = state.pageReport[+chip.dataset.pg];
+  const byOrder = pageLinesByOrder(p.key);
+  if (!byOrder[state.currentOrderIndex].length) {
+    const other = byOrder.findIndex(x => x.length);
+    if (other < 0) return;
+    switchToOrder(other);
+  }
+  if (ws.groupFilter && ws.groupFilterLabel === p.label) ws.groupFilter = null;   // second click clears
+  else {
+    ws.groupFilter = new Set(byOrder[state.currentOrderIndex]);
+    ws.groupFilterLabel = p.label;
+    ws.filter = 'all';
+  }
+  wsApplyVisibility(); wsQueueChrome();
+});
+// Never let an order go out with a page missing without someone saying so.
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#generateBtn, #generateAllOrdersBtn')) return;
+  const gone = unreadPages().map(p => p.label);
+  if (gone.length && !confirm(`${gone.join(', ')} could not be read, so those lines are MISSING.\n\nGenerate the split orders without them?`)) {
+    e.stopPropagation(); e.preventDefault();
+  }
+}, true);
+
+/* ============================================================
    CLAUDE VISION API CALL
    ============================================================ */
 
-async function callClaudeVision(apiKey, files, pastedText = '', operatorInstructions = '') {
+// Uploaded files as API content blocks.
+function fileContentBlocks(files) {
+  const content = [];
+  for (const f of files) {
+    if (f.kind === 'docx') {
+      // Word order: send its extracted text as a document block. Same rules
+      // as pasted rep emails apply (shorthand, "Style Finish Species" lines).
+      if (f.text && f.text.trim()) {
+        content.push({
+          type: "text",
+          text: `The following is the text of an uploaded Word document named "${f.name}" (a dealer's sample order written as a list or table). Extract line items and header info from it exactly as you would from pasted text. Lines are commonly written as "<door style> <finish> <species>" in any order — identify each part against the reference lists. A line's leading number is a list index, NOT a quantity, unless it is followed by a dash or an "x" (e.g. "2- Bella Maple Snow", "2x ...").
+
+<word_document name="${f.name}">
+${f.text.trim()}
+</word_document>`
+        });
+      }
+      continue;
+    }
+    if (f.kind !== 'pdf' && f.kind !== 'image') continue;   // Excel is parsed locally
+    const base64 = f.dataUrl.split(',')[1];
+    if (f.kind === 'pdf') {
+      content.push({
+        type: "document",
+        source: {
+          type: "base64",
+          media_type: "application/pdf",
+          data: base64
+        }
+      });
+    } else {
+      content.push({
+        type: "image",
+        source: {
+          type: "base64",
+          media_type: f.mediaType === 'image/heic' ? 'image/jpeg' : f.mediaType,
+          data: base64
+        }
+      });
+    }
+  }
+  return content;
+}
+
+async function callClaudeVision(apiKey, files, pastedText = '', operatorInstructions = '', finalInstruction = '') {
   const systemPrompt = `You are a data extraction assistant for Integrity Cabinets, a cabinet manufacturer. You are given an order document — this could be:
 - A handwritten order form (photo)
 - An interactive PDF order form filled out by a dealer
@@ -2921,7 +3333,15 @@ HARD RULE — NEVER MERGE LINES FROM DIFFERENT POs OR DIFFERENT SHIP-TOs INTO TH
 
 Label each logical order with a short tab-friendly string (under 30 chars). Use the most identifying piece of info: PO suffix ("SanRamon"), or ship-to city ("San Ramon"), or both ("SanRamon - San Ramon"). The operator needs to recognize at a glance which order is which.
 
-Output ONLY valid JSON. No markdown, no prose, no code fences. Exactly this structure:
+KEEP THE REPLY SHORT — THIS MATTERS ON LARGE ORDERS:
+- Start your reply with { immediately. Never describe the pages, think out loud, or transcribe first.
+- For each line item ALWAYS include: qty, sku, itemText, confidence, sourceHint. For every OTHER field, leave the field out completely when it would be empty or false. An omitted field means "blank".
+- Leave out rawComment when it would repeat itemText.
+- In the header, leave out fields that are blank on the form. If the ship-to area says "same as billing" (or similar), leave every ship field out.
+- Write each line item on one line, with no indentation.
+- Short never means incomplete: every line item on every page must still be there.
+
+Output ONLY valid JSON. No markdown, no prose, no code fences. The full set of available fields is:
 
 {
   "logicalOrders": [
@@ -2970,44 +3390,7 @@ Output ONLY valid JSON. No markdown, no prose, no code fences. Exactly this stru
   ]
 }`;
 
-  const content = [];
-  for (const f of files) {
-    if (f.kind === 'docx') {
-      // Word order: send its extracted text as a document block. Same rules
-      // as pasted rep emails apply (shorthand, "Style Finish Species" lines).
-      if (f.text && f.text.trim()) {
-        content.push({
-          type: "text",
-          text: `The following is the text of an uploaded Word document named "${f.name}" (a dealer's sample order written as a list or table). Extract line items and header info from it exactly as you would from pasted text. Lines are commonly written as "<door style> <finish> <species>" in any order — identify each part against the reference lists. A line's leading number is a list index, NOT a quantity, unless it is followed by a dash or an "x" (e.g. "2- Bella Maple Snow", "2x ...").
-
-<word_document name="${f.name}">
-${f.text.trim()}
-</word_document>`
-        });
-      }
-      continue;
-    }
-    const base64 = f.dataUrl.split(',')[1];
-    if (f.kind === 'pdf') {
-      content.push({
-        type: "document",
-        source: {
-          type: "base64",
-          media_type: "application/pdf",
-          data: base64
-        }
-      });
-    } else {
-      content.push({
-        type: "image",
-        source: {
-          type: "base64",
-          media_type: f.mediaType === 'image/heic' ? 'image/jpeg' : f.mediaType,
-          data: base64
-        }
-      });
-    }
-  }
+  const content = fileContentBlocks(files);
   // If the user pasted free-text (rep email, sample list, etc.), add it as a
   // dedicated text block BEFORE the extract instruction. Delimit with an
   // XML-style tag so the model can distinguish it from other text.
@@ -3038,7 +3421,7 @@ ${operatorInstructions.trim()}
 
   content.push({
     type: "text",
-    text: "Extract every line item from this sample order. Return only the JSON object specified in your instructions."
+    text: finalInstruction || "Extract every line item from this sample order. Return only the JSON object specified in your instructions."
   });
 
   const body = {
@@ -3046,73 +3429,90 @@ ${operatorInstructions.trim()}
     // 32K tokens handles ~150 detailed line items comfortably. The previous
     // 16K cap was getting truncated on 80+ line orders.
     max_tokens: 32000,
-    system: systemPrompt,
+    // Cached: a page-by-page read sends these same instructions once per page.
+    system: [{ type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content }]
   };
 
-  const resp = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-      "anthropic-dangerous-direct-browser-access": "true"
-    },
-    body: JSON.stringify(body)
-  });
+  return parseOrderReply(await postToClaude(apiKey, body));
+}
 
-  if (!resp.ok) {
-    const errText = await resp.text();
-    throw new Error(`API returned ${resp.status}: ${errText.slice(0, 300)}`);
-  }
-
-  const data = await resp.json();
-  const textBlock = (data.content || []).find(b => b.type === 'text');
-  if (!textBlock) throw new Error('No text in response');
-
-  let jsonStr = textBlock.text.trim();
-  // strip code fences if the model added them despite instructions
-  jsonStr = jsonStr.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
-
-  // Strategy 1: straight parse. Works when the AI returns clean JSON.
-  try {
-    return JSON.parse(jsonStr);
-  } catch (e1) {
-    // proceed to repair / salvage
-  }
-
-  // Strategy 2: extract the outermost JSON object via balanced-brace scan and
-  // attempt to repair common AI mistakes — trailing commas, unterminated trailing
-  // string/object/array if max_tokens cut the response off.
-  const jsonObj = extractOutermostJsonObject(jsonStr);
-  if (jsonObj) {
-    const repaired = repairJsonString(jsonObj);
+// Send one request. Busy / rate-limited / dropped connections are retried
+// (up to 3 tries in all); anything else is reported as it is.
+async function postToClaude(apiKey, body) {
+  const MAX_TRIES = 3;
+  for (let attempt = 1; ; attempt++) {
+    let resp = null, netErr = null;
     try {
-      return JSON.parse(repaired);
-    } catch (e2) {
-      // fall through to salvage
+      resp = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true"
+        },
+        body: JSON.stringify(body)
+      });
+      if (resp.ok) return await resp.json();
+    } catch (e) { netErr = e; }
+    const retryable = netErr || [408, 429, 500, 502, 503, 504, 529].includes(resp.status);
+    if (!retryable || attempt >= MAX_TRIES) {
+      if (netErr) throw netErr;
+      const errText = await resp.text();
+      throw new Error(`API returned ${resp.status}: ${errText.slice(0, 300)}`);
     }
+    const asked = resp ? parseFloat(resp.headers.get('retry-after')) : NaN;
+    const waitS = Math.min(60, asked > 0 ? asked : 4 * attempt * attempt);
+    await new Promise(r => setTimeout(r, waitS * 1000 * (window.IC_RETRY_SCALE ?? 1)));
+  }
+}
+
+// Turn the AI's reply into an order object. The result carries:
+//   _truncated     true when the reply stopped before it was finished
+//   _salvageWarning  plain-language note when anything may be missing
+// Throws an Error with .kind = 'bad-reply' when no order data came back.
+function parseOrderReply(data) {
+  const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+  const hitLimit = data.stop_reason === 'max_tokens';
+  // Skip anything written before the JSON, code fences included.
+  const at = text.search(/\{\s*"(?:logicalOrders|header|lineItems|label|rowsOnPage|needsEarlierPage)"/);
+  const jsonStr = (at >= 0 ? text.slice(at) : text).replace(/```\s*$/, '');
+
+  const countLines = (r) => (r.logicalOrders || [r]).reduce((n, o) => n + ((o && o.lineItems) || []).length, 0);
+  const finish = (r, cutOff, skipped) => {
+    if (cutOff) {
+      r._truncated = true;
+      r._salvageWarning = `The AI's reply was cut off after ${countLines(r)} lines. Everything after that is MISSING — check the last lines here against the order.`;
+    } else if (skipped > 0) {
+      r._salvageWarning = `${skipped} line(s) in the AI's reply could not be read and are MISSING — check the list against the order and add them with "+ Add Line".`;
+    }
+    return r;
+  };
+
+  if (at >= 0) {
+    const obj = extractOutermostJsonObject(jsonStr);
+    const closed = isBalancedJson(obj);
+    if (closed) {
+      try { return finish(JSON.parse(obj), hitLimit, 0); } catch (e) { /* repair below */ }
+      try { return finish(JSON.parse(repairJsonString(obj)), hitLimit, 0); } catch (e) { /* salvage below */ }
+    } else if (hitLimit) {
+      // Cut off part-way: keep every complete line, drop the half-written one.
+      try { return finish(JSON.parse(closeTruncatedJson(obj)), true, 0); } catch (e) { /* salvage below */ }
+    }
+    const saved = salvageJsonLineItems(jsonStr);
+    if (saved && countLines(saved) > 0) return finish(saved, hitLimit || !/\}\s*$/.test(jsonStr), saved.skippedCount);
   }
 
-  // Strategy 3: line-by-line salvage. The header may still be valid; the
-  // lineItems array may have one or more corrupted entries. Try to extract
-  // EVERY complete {...} object inside the lineItems array and parse each
-  // independently. Skipped lines get logged so we can show the operator how
-  // many lines were lost. They can add the missing ones manually via "+ Add".
-  const salvaged = salvageJsonLineItems(jsonStr);
-  if (salvaged && salvaged.lineItems && salvaged.lineItems.length > 0) {
-    console.warn(
-      `JSON salvage: recovered ${salvaged.lineItems.length} lines, ` +
-      `${salvaged.skippedCount} lines could not be parsed and need to be added manually.`
-    );
-    // Surface this to the user via a soft warning on the resulting object
-    salvaged._salvageWarning = salvaged.skippedCount > 0
-      ? `The AI returned malformed JSON. ${salvaged.lineItems.length} lines were recovered, but ${salvaged.skippedCount} line(s) could not be parsed — add them manually using "+ Add Line".`
-      : null;
-    return salvaged;
-  }
-
-  throw new Error('Could not parse JSON from the AI response. The order may have been too large — try splitting the upload into smaller batches.');
+  console.error('[extract] unusable AI reply. stop_reason:', data.stop_reason, '\n', text);
+  let why;
+  if (data.stop_reason === 'refusal') why = 'The AI declined to read this document.';
+  else if (!text) why = 'The AI sent back an empty reply.';
+  else if (hitLimit) why = 'The AI ran out of room before it got to the order lines.';
+  else why = `The AI replied, but not with order lines. It said: "${text.replace(/\s+/g, ' ').slice(0, 160)}${text.length > 160 ? '…' : ''}"`;
+  const err = new Error(why);
+  err.kind = 'bad-reply';
+  throw err;
 }
 
 // Find the outermost balanced { ... } in a string. Tolerant of trailing content
@@ -3142,115 +3542,93 @@ function extractOutermostJsonObject(s) {
   return s.slice(start);
 }
 
-// Repair common AI JSON mistakes:
-//   - trailing commas before } or ]
-//   - unterminated strings (close with " if line ends mid-string)
-//   - missing closing } or ] if truncated by max_tokens
-function repairJsonString(s) {
-  let out = s;
-  // Remove trailing commas before } or ]
-  out = out.replace(/,\s*([}\]])/g, '$1');
-  // If unbalanced, append the missing closers. Walk the string to find depth.
-  let depthObj = 0, depthArr = 0;
-  let inStr = false, esc = false;
-  for (let i = 0; i < out.length; i++) {
-    const c = out[i];
+// Walk JSON text and report what is still open at the end, and where the last
+// complete object inside an array ended.
+function scanJson(s) {
+  const open = [];
+  let inStr = false, esc = false, safeEnd = -1, safeOpen = null;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
     if (inStr) {
-      if (esc) { esc = false; continue; }
-      if (c === '\\') { esc = true; continue; }
-      if (c === '"') inStr = false;
+      if (esc) esc = false;
+      else if (c === '\\') esc = true;
+      else if (c === '"') inStr = false;
       continue;
     }
-    if (c === '"') { inStr = true; continue; }
-    if (c === '{') depthObj++;
-    else if (c === '}') depthObj--;
-    else if (c === '[') depthArr++;
-    else if (c === ']') depthArr--;
+    if (c === '"') inStr = true;
+    else if (c === '{' || c === '[') open.push(c);
+    else if (c === '}' || c === ']') {
+      open.pop();
+      if (c === '}' && open[open.length - 1] === '[') { safeEnd = i + 1; safeOpen = open.slice(); }
+    }
   }
-  // If we ended inside a string, close it
-  if (inStr) out += '"';
-  // Close unbalanced array/object brackets in reverse order
-  while (depthArr-- > 0) out += ']';
-  while (depthObj-- > 0) out += '}';
-  return out;
+  return { open, inStr, safeEnd, safeOpen };
+}
+const closersFor = (open) => open.slice().reverse().map(c => c === '{' ? '}' : ']').join('');
+function isBalancedJson(s) {
+  const r = scanJson(s || '');
+  return !!s && !r.inStr && r.open.length === 0;
+}
+// A reply that stopped mid-way: cut back to the last complete line item and
+// close what is still open, innermost first.
+function closeTruncatedJson(s) {
+  const r = scanJson(s);
+  if (r.safeEnd < 0) return repairJsonString(s);
+  return s.slice(0, r.safeEnd).replace(/,\s*([}\]])/g, '$1') + closersFor(r.safeOpen);
 }
 
-// Salvage strategy: pull the header (first portion before lineItems) and then
-// individually parse each {...} block inside the lineItems array. Skip blocks
-// that can't be parsed. Returns { header, lineItems, skippedCount }.
+// Repair common AI JSON mistakes: trailing commas, an unterminated last
+// string, and missing closing brackets (closed innermost first).
+function repairJsonString(s) {
+  const out = s.replace(/,\s*([}\]])/g, '$1');
+  const r = scanJson(out);
+  return out + (r.inStr ? '"' : '') + closersFor(r.open);
+}
+
+// Last resort for a reply with a broken spot in the middle: parse every line
+// item on its own, for EVERY order in the reply. (Until 2026-12-23 this read
+// only the first order's lines and dropped the rest without a warning.)
 function salvageJsonLineItems(s) {
-  // Find the lineItems array start
-  const liIdx = s.search(/"lineItems"\s*:\s*\[/);
-  if (liIdx === -1) return null;
-  const arrStart = s.indexOf('[', liIdx);
-  if (arrStart === -1) return null;
-
-  // Parse the header chunk (everything before "lineItems": and close it)
-  let header = {};
-  try {
-    const beforeArr = s.slice(0, liIdx).replace(/,\s*$/, '');
-    const headerJson = beforeArr + '}';   // close the outer object
-    const parsed = JSON.parse(headerJson);
-    header = parsed.header || parsed;
-  } catch {
-    // header parse failed — keep header empty and continue
-  }
-
-  // Walk through the lineItems array, balanced-brace-scan each {...} block
-  const lineItems = [];
+  const starts = [...s.matchAll(/"lineItems"\s*:\s*\[/g)];
+  if (!starts.length) return null;
+  const logicalOrders = [];
   let skippedCount = 0;
-  let i = arrStart + 1;
-  while (i < s.length) {
-    // Skip whitespace, commas, and the closing ]
-    while (i < s.length && /[\s,]/.test(s[i])) i++;
-    if (i >= s.length) break;
-    if (s[i] === ']') break;
-    if (s[i] !== '{') { i++; continue; }
+  starts.forEach((m, n) => {
+    // Header and label sit between the previous order and this one's lines
+    const before = s.slice(n ? starts[n - 1].index : 0, m.index);
+    let header = {}, label = '';
+    const h = before.lastIndexOf('"header"');
+    if (h >= 0) {
+      try { header = JSON.parse(repairJsonString(extractOutermostJsonObject(before.slice(h)))); } catch (e) { /* leave blank */ }
+    }
+    const lm = [...before.matchAll(/"label"\s*:\s*"([^"]*)"/g)].pop();
+    if (lm) label = lm[1];
 
-    // Find the matching close brace for this object
-    let depth = 0;
-    let inStr = false, esc = false;
-    let objEnd = -1;
-    for (let j = i; j < s.length; j++) {
-      const c = s[j];
-      if (inStr) {
-        if (esc) { esc = false; continue; }
-        if (c === '\\') { esc = true; continue; }
-        if (c === '"') inStr = false;
-        continue;
+    const lineItems = [];
+    let i = m.index + m[0].length;
+    const stop = n + 1 < starts.length ? starts[n + 1].index : s.length;
+    while (i < stop) {
+      while (i < stop && /[\s,]/.test(s[i])) i++;
+      if (i >= stop || s[i] === ']') break;
+      if (s[i] !== '{') { i++; continue; }
+      const obj = extractOutermostJsonObject(s.slice(i, stop));
+      let item = null;
+      if (isBalancedJson(obj)) {
+        try { item = JSON.parse(obj); } catch (e) {
+          try { item = JSON.parse(repairJsonString(obj)); } catch (e2) { /* skipped below */ }
+        }
       }
-      if (c === '"') { inStr = true; continue; }
-      if (c === '{') depth++;
-      else if (c === '}') {
-        depth--;
-        if (depth === 0) { objEnd = j; break; }
-      }
+      if (item) { lineItems.push(item); i += obj.length; continue; }
+      // Broken item (a stray quote, say): count it and pick up again at the
+      // next one, so one bad line never takes the rest with it.
+      skippedCount++;
+      const nextItem = s.slice(i, stop).search(/\}\s*,\s*\{/);
+      if (nextItem < 0) break;
+      i += nextItem + 1;
     }
-    if (objEnd === -1) {
-      // Truncated last object — try to repair and parse
-      const slice = s.slice(i);
-      const repaired = repairJsonString(slice);
-      try {
-        lineItems.push(JSON.parse(repaired));
-      } catch {
-        skippedCount++;
-      }
-      break;
-    }
-    const objStr = s.slice(i, objEnd + 1);
-    try {
-      lineItems.push(JSON.parse(objStr));
-    } catch {
-      // Try to repair this single object
-      try {
-        lineItems.push(JSON.parse(repairJsonString(objStr)));
-      } catch {
-        skippedCount++;
-      }
-    }
-    i = objEnd + 1;
-  }
-  return { header, lineItems, skippedCount };
+    logicalOrders.push({ label, header, lineItems });
+  });
+  return { logicalOrders, skippedCount };
 }
 
 /* ============================================================
@@ -3778,6 +4156,7 @@ function normalizeLines(rawLines) {
       // sourceFile: original filename like "Samples_42026.xlsm"
       sourceRef: (l.sourceRef || l.sourceHint || '').trim(),
       sourceFile: (l.sourceFile || '').trim(),
+      sourcePage: l._page || '',   // which page it was read from (page-by-page reads)
       // Fuzzy-correction markers: if the door style or finish was auto-corrected
       // from an obvious misspelling, these record the original → corrected values
       // so the line gets a light-verification flag and the operator sees what changed.
@@ -4777,7 +5156,7 @@ function wsFlushPending() {
 function wsQueueChrome() {
   if (ws.chromeQueued) return;
   ws.chromeQueued = true;
-  const run = () => { ws.chromeQueued = false; wsRenderGroups(); wsRenderRail(); wsSyncBarHeight(); };
+  const run = () => { ws.chromeQueued = false; renderPageStrip(); wsRenderGroups(); wsRenderRail(); wsSyncBarHeight(); };
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run); else setTimeout(run, 0);
 }
 function wsComputeGroups() {
@@ -5370,6 +5749,8 @@ function setStage(stage) {
   if (stage === 'review') { wsSyncBarHeight(); wsQueueChrome(); }
 }
 function wsResetView() {
+  if (!state.logicalOrders.length) { state.pageReport = []; state.readWarning = ''; }
+  renderPageStrip();
   // On a laptop-width screen the split preview starts folded to one line so
   // the lines get the room; every line still shows its order number.
   const rail = document.getElementById('wsRail');
@@ -5626,19 +6007,17 @@ No other text, no preamble, no markdown fences — just the JSON.`;
 
     // Build the API call payload
     const content = [];
-    for (const f of state.files) {
-      const base64 = f.dataUrl.split(',')[1];
-      if (f.kind === 'pdf') {
-        content.push({
-          type: "document",
-          source: { type: "base64", media_type: "application/pdf", data: base64 }
-        });
-      } else if (f.kind === 'image') {
-        content.push({
-          type: "image",
-          source: { type: "base64", media_type: f.mediaType, data: base64 }
-        });
-      }
+    // On a page-by-page read, send just the pages the selected lines came
+    // from. Otherwise send the whole upload, as before.
+    const pageKeys = [...new Set(selectedIndices.map(i => state.lines[i].sourcePage || ''))];
+    const pages = pageKeys.map(k => (state.pageReport || []).find(p => p.key === k));
+    if (pages.length && pages.every(p => p && p.files.length)) {
+      pages.forEach(p => {
+        content.push({ type: 'text', text: `This is ${p.label}:` });
+        content.push(...fileContentBlocks(p.files));
+      });
+    } else {
+      content.push(...fileContentBlocks(state.files));
     }
     // If the original extraction included pasted text, include it here too so
     // the AI has the same source it had originally.
